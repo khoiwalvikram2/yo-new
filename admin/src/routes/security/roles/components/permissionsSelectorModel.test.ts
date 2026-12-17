@@ -28,6 +28,10 @@ import {
   totalStats,
   offeredPermissions,
   hiddenGrants,
+  grantablePermissions,
+  withheldGrants,
+  withoutGrants,
+  keepGrants,
 } from './permissionsSelectorModel'
 
 /** The server's list, grouped by domain, in arrival order (flat and odd domains included). */
@@ -267,5 +271,72 @@ describe('the permissions of switched-off modules', () => {
       { domain: 'credit.management', actions: ['view'] },
     ]
     assert.deepEqual(hiddenGrants(value, ['sports', 'agents']), [value[0], value[2]])
+  })
+})
+
+/* Owner 2026-12-17: an option the caller may not use is not shown. The server refuses a role holding a permission
+   its author does not hold, so a whitelabel admin's Grant All offered (and sent) support.chat:assign and failed. */
+describe('the permissions the caller may hand out', () => {
+  const CATALOGUE: Record<string, string[]> = {
+    'players.list': ['view', 'export'],
+    roles: ['read', 'write'],
+    'security.roles': ['view', 'create', 'update', 'delete'],
+    'support.chat': ['view', 'reply', 'assign'],
+  }
+  // A whitelabel admin: flat roles:read/write and one nested grant; not users:read, roles:delete or support.chat.
+  const HELD = new Set(['players.list:view', 'security.roles:view', 'security.roles:create', 'security.roles:update'])
+  const mayGrant = (domain: string, action: string) => HELD.has(`${domain}:${action}`)
+
+  test('keeps the actions the caller holds, drops a domain left empty, and passes flat domains through', () => {
+    assert.deepEqual(grantablePermissions(CATALOGUE, mayGrant), {
+      'players.list': ['view'],
+      roles: ['read', 'write'],
+      'security.roles': ['view', 'create', 'update'],
+    })
+    assert.equal(grantAll(grantablePermissions(CATALOGUE, mayGrant)).some((p) => p.domain === 'support.chat'), false)
+  })
+
+  test('a caller who may grant everything (a Super Admin) is offered the whole list', () => {
+    assert.deepEqual(grantablePermissions(CATALOGUE, () => true), CATALOGUE)
+  })
+
+  test("the role's grants the caller may not hand out are withheld; flat and unknown ones are not", () => {
+    const offered = grantablePermissions(CATALOGUE, mayGrant)
+    const value: Permission[] = [
+      { domain: 'security.roles', actions: ['view', 'delete'] },
+      { domain: 'roles', actions: ['delete'] },
+      { domain: 'support.chat', actions: ['assign'] },
+      { domain: 'players.list', actions: ['view'] },
+      { domain: 'gone.resource', actions: ['view'] },
+    ]
+    assert.deepEqual(withheldGrants(value, CATALOGUE, offered), [
+      { domain: 'security.roles', actions: ['delete'] },
+      { domain: 'support.chat', actions: ['assign'] },
+    ])
+    assert.deepEqual(withheldGrants(value, CATALOGUE, CATALOGUE), [], 'nothing is withheld from a Super Admin')
+  })
+
+  test('the shown list leaves the withheld grants out, and every change puts them back as they were', () => {
+    const withheld: Permission[] = [
+      { domain: 'security.roles', actions: ['delete'] },
+      { domain: 'support.chat', actions: ['assign'] },
+    ]
+    const value: Permission[] = [
+      { domain: 'security.roles', actions: ['view', 'delete'] },
+      { domain: 'support.chat', actions: ['assign'] },
+      { domain: 'players.list', actions: ['view'] },
+    ]
+    assert.deepEqual(withoutGrants(value, withheld), [
+      { domain: 'security.roles', actions: ['view'] },
+      { domain: 'players.list', actions: ['view'] },
+    ])
+    assert.deepEqual(keepGrants(revokeAll(), withheld), withheld)
+    assert.deepEqual(keepGrants([{ domain: 'security.roles', actions: ['view', 'create'] }], withheld), [
+      { domain: 'security.roles', actions: ['view', 'create', 'delete'] },
+      { domain: 'support.chat', actions: ['assign'] },
+    ])
+    assert.deepEqual(keepGrants(value, withheld), value, 'a list that still holds them is unchanged')
+    const next = [{ domain: 'players.list', actions: ['view'] }]
+    assert.equal(keepGrants(next, []), next, 'nothing withheld: the list itself')
   })
 })

@@ -10,6 +10,7 @@ import { useState } from 'react'
 import type { Permission } from '@/state/rbacStore'
 import { PermissionsSelector } from './PermissionsSelector'
 import { useModuleAccessStore } from '@/shared/core/moduleAccessStore'
+import { useAuthStore } from '@/shared/core/authStore'
 
 const BY_DOMAIN: Record<string, string[]> = {
   'overview.dashboard': ['view'],
@@ -70,9 +71,13 @@ function group(name: string): HTMLElement {
   return screen.getByRole('group', { name })
 }
 
+/** A Super Admin holds all:* and is offered every permission; the caller's own grants are tested on their own below. */
+const SUPER_ADMIN = [{ domain: 'all', actions: ['*'] }]
+
 beforeEach(() => {
   emitted = []
   submits = 0
+  useAuthStore.setState({ permissions: SUPER_ADMIN })
 })
 
 describe('PermissionsSelector', () => {
@@ -275,5 +280,63 @@ describe('PermissionsSelector and the whitelabel module switches', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Grant all' }))
     assert.equal(lastEmitted().some((p) => p.domain === 'sports.events'), true, 'the hidden grant was dropped')
     assert.equal(lastEmitted().filter((p) => p.domain.startsWith('sports.')).length, 1, 'a hidden permission was granted')
+  })
+})
+
+/* Owner 2026-12-17: an option the caller may not use is not shown. The server refuses a role holding a permission its
+   author does not hold ("Privilege escalation is not allowed"), and a whitelabel admin's Grant All picked every
+   permission in the list, support.chat:assign among them, so the role could never be created. */
+describe('PermissionsSelector offers only what the caller may grant', () => {
+  // A whitelabel admin: flat roles:read/write (Roles view, create, update; Support admins view) and Players list view.
+  const WHITELABEL_ADMIN = [
+    { domain: 'roles', actions: ['read', 'write'] },
+    { domain: 'players.list', actions: ['view'] },
+  ]
+  beforeEach(() => { useAuthStore.setState({ permissions: WHITELABEL_ADMIN }) })
+
+  test('the categories, resources and actions are only the ones the caller holds', () => {
+    render(<Harness />)
+    assert.deepEqual(tabNames(), ['Players, 0 of 1 selected', 'Security, 0 of 4 selected'])
+    assert.ok(screen.queryByRole('tab', { name: /^Overview/ }) === null, 'Overview needs reporting or finance read')
+    assert.ok(within(group('List')).getByRole('checkbox', { name: 'view' }))
+    assert.ok(within(group('List')).queryByRole('checkbox', { name: 'export' }) === null, 'export needs users:read')
+    assert.ok(screen.queryByRole('group', { name: 'Notes' }) === null)
+  })
+
+  test('Grant all grants only what the caller holds', () => {
+    render(<Harness />)
+    fireEvent.click(screen.getByRole('button', { name: 'Grant all' }))
+    assert.deepEqual(lastEmitted(), [
+      { domain: 'players.list', actions: ['view'] },
+      { domain: 'security.roles', actions: ['view', 'create', 'update'] },
+      { domain: 'security.support-admins', actions: ['view'] },
+    ])
+    assert.ok(screen.getByText('100%'))
+  })
+
+  test("the role's grants the caller may not hand out are not shown and every change keeps them", () => {
+    render(
+      <Harness
+        initial={[
+          { domain: 'security.roles', actions: ['view', 'delete'] },
+          { domain: 'players.notes', actions: ['view'] },
+        ]}
+      />,
+    )
+    assert.ok(screen.getByRole('tab', { name: 'Players, 0 of 1 selected' }))
+    assert.ok(screen.getByRole('tab', { name: 'Security, 1 of 4 selected' }), 'the withheld delete is not counted')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Revoke all' }))
+    assert.deepEqual(lastEmitted(), [
+      { domain: 'security.roles', actions: ['delete'] },
+      { domain: 'players.notes', actions: ['view'] },
+    ])
+
+    fireEvent.click(screen.getByRole('tab', { name: /^Security/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Grant all Roles' }))
+    assert.deepEqual(lastEmitted(), [
+      { domain: 'security.roles', actions: ['view', 'create', 'update', 'delete'] },
+      { domain: 'players.notes', actions: ['view'] },
+    ])
   })
 })

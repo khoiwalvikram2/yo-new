@@ -273,7 +273,9 @@ describe('RolesManagementPage', () => {
     assert.equal(server.queryCalls, 0)
   })
 
-  test('keeps create/delete RBAC while preserving view and edit for a read-only caller', async () => {
+  /* Owner 2026-12-17: an option the caller may not use is not shown. Edit used to show to a read-only caller and
+     led to a denial; Create showed to anyone holding update. */
+  test('a read-only caller sees View permissions only: no create, edit or delete', async () => {
     allow(['read'])
     await renderLoaded()
 
@@ -282,8 +284,28 @@ describe('RolesManagementPage', () => {
     assert.equal(within(row).getAllByRole('button').length, 1, 'one row icon: the menu')
     const menu = rowMenu('Operations Admin')
     assert.ok(menu.getByRole('menuitem', { name: 'View permissions' }))
+    assert.ok(menu.queryByRole('menuitem', { name: 'Edit role' }) === null)
+    assert.ok(menu.queryByRole('menuitem', { name: 'Delete role' }) === null)
+  })
+
+  test('update without create: Edit role shows, Create role does not', async () => {
+    useAuthStore.setState({ permissions: [{ domain: 'security.roles', actions: ['view', 'update'] }] })
+    await renderLoaded()
+
+    assert.ok(screen.queryByRole('button', { name: 'Create role' }) === null)
+    const menu = rowMenu('Operations Admin')
     assert.ok(menu.getByRole('menuitem', { name: 'Edit role' }))
     assert.ok(menu.queryByRole('menuitem', { name: 'Delete role' }) === null)
+  })
+
+  test('create without update: Create role shows, Edit role does not', async () => {
+    useAuthStore.setState({ permissions: [{ domain: 'security.roles', actions: ['view', 'create'] }] })
+    await renderLoaded()
+
+    assert.ok(screen.getByRole('button', { name: 'Create role' }))
+    const menu = rowMenu('Operations Admin')
+    assert.ok(menu.getByRole('menuitem', { name: 'View permissions' }))
+    assert.ok(menu.queryByRole('menuitem', { name: 'Edit role' }) === null)
   })
 
   test('searches client-side, clears with focus restored and opens the permission dialog', async () => {

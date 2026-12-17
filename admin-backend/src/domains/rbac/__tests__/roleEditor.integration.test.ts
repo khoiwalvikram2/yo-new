@@ -203,3 +203,69 @@ describe("another tenant's role is not found before anything is written (SCO-11)
     assert.deepEqual(await rolePairs(ids.foreignRole, T), [])
   })
 })
+
+/* 2026-12-17: a whitelabel's seeded roles hold pairs its Whitelabel Admin does not (Manager risk:read, Finance
+   Manager credit.*, Compliance Officer audit.events:export). The update checked every pair the role would hold, so
+   that admin could not save such a role at all, not even a rename. Keeping a pair the role already holds hands
+   nothing new to anyone; only a pair the save adds is the author's to give. */
+describe('a save keeps what the role already holds; only what it adds is checked', () => {
+  it('updateRBACRole keeps a pair the author does not hold, and still refuses adding one', async () => {
+    const roleId = await insertRole(T, 'vfyfix manager')
+    await grant(T, roleId, 'risk', 'read')
+    await grant(T, roleId, 'audit.events', 'view')
+
+    const kept = await call('updateRBACRole', { input: { id: String(roleId), name: 'vfyfix manager 2', permissions: [
+      { domain: 'risk', actions: ['read'] },
+      { domain: 'audit.events', actions: ['view'] },
+      { domain: 'players.list', actions: ['view'] },
+    ] } })
+    assert.equal(kept.success, true, kept.message)
+    assert.equal((await roleRow(roleId))?.name, 'vfyfix manager 2')
+    assert.deepEqual(await rolePairs(roleId, T), ['audit.events:view', 'players.list:view', 'risk:read'])
+
+    const added = await call('updateRBACRole', { input: { id: String(roleId), permissions: [
+      { domain: 'risk', actions: ['read', 'write'] },
+      { domain: 'audit.events', actions: ['view'] },
+    ] } })
+    assert.equal(added.success, false)
+    assert.match(added.message, /"risk:write": you do not hold it/)
+    assert.deepEqual(await rolePairs(roleId, T), ['audit.events:view', 'players.list:view', 'risk:read'])
+  })
+
+  it('setRBACRolePermissions does the same', async () => {
+    const roleId = await insertRole(T, 'vfyfix finance')
+    await grant(T, roleId, 'credit.management', 'view')
+
+    const kept = await call('setRBACRolePermissions', { roleId: String(roleId), permissions: [
+      { domain: 'credit.management', actions: ['view'] },
+      { domain: 'config.app', actions: ['view'] },
+    ] })
+    assert.equal(kept.success, true, kept.message)
+    assert.deepEqual(await rolePairs(roleId, T), ['config.app:view', 'credit.management:view'])
+
+    const added = await call('setRBACRolePermissions', { roleId: String(roleId), permissions: [
+      { domain: 'credit.management', actions: ['view'] },
+      { domain: 'credit.settlements', actions: ['create'] },
+    ] })
+    assert.equal(added.success, false)
+    assert.match(added.message, /"credit.settlements:create": you do not hold it/)
+  })
+
+  it('a role holding all:* is still the platform\'s: keeping it is refused too', async () => {
+    const roleId = await insertRole(T, 'vfyfix ops')
+    await grant(T, roleId, 'all', '*')
+    const out = await call('updateRBACRole', { input: { id: String(roleId), name: 'vfyfix ops 2', permissions: [{ domain: 'all', actions: ['*'] }] } })
+    assert.equal(out.success, false)
+    assert.match(out.message, /all:\*/)
+    assert.equal((await roleRow(roleId))?.name, 'vfyfix ops')
+  })
+
+  it('a pair dropped and added back in a later save is new again, and refused', async () => {
+    const roleId = await insertRole(T, 'vfyfix compliance')
+    await grant(T, roleId, 'audit.events', 'export')
+    assert.equal((await call('updateRBACRole', { input: { id: String(roleId), permissions: [{ domain: 'audit.events', actions: ['view'] }] } })).success, true)
+    const back = await call('updateRBACRole', { input: { id: String(roleId), permissions: [{ domain: 'audit.events', actions: ['view', 'export'] }] } })
+    assert.equal(back.success, false)
+    assert.match(back.message, /"audit.events:export": you do not hold it/)
+  })
+})

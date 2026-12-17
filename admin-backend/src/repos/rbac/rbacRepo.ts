@@ -566,6 +566,12 @@ export async function seedDefaultRBAC(tenant = 'default'): Promise<void> {
       { domain: 'agents', action: 'read' },
       { domain: 'agents', action: 'write' },
       { domain: 'agents', action: 'manage' },
+      // Migration 0012 gave every Whitelabel Admin role of its day the support chat; a whitelabel created later got
+      // none (live on asiasport 2026-12-17), as shared/scripts/seedRbac.ts already knew.
+      { domain: 'support.chat', action: 'view' },
+      { domain: 'support.chat', action: 'reply' },
+      { domain: 'support.chat', action: 'assign' },
+      { domain: 'support.chat', action: 'settings' },
     ], tenant)
   }
   
@@ -620,7 +626,16 @@ export async function seedDefaultRBAC(tenant = 'default'): Promise<void> {
     { domain: 'agents', action: 'read' },
     { domain: 'agents', action: 'write' },
     { domain: 'agents', action: 'manage' },
+    // Migration 0012 gave every Whitelabel Admin role of its day the support chat; a whitelabel created later got
+    // none (live on asiasport 2026-12-17), as shared/scripts/seedRbac.ts already knew.
+    { domain: 'support.chat', action: 'view' },
+    { domain: 'support.chat', action: 'reply' },
+    { domain: 'support.chat', action: 'assign' },
+    { domain: 'support.chat', action: 'settings' },
   ], tenant)
+  // The administrator is marked, as the shared seed marks it: the support inbox and the CRM find it by the flag,
+  // which a rename keeps. A whitelabel created here was never marked.
+  await db.update(roles).set({ isWhitelabelAdmin: true }).where(and(eq(roles.tenant, tenant), eq(roles.name, 'Whitelabel Admin')))
   
   await setRolePermissions('Manager', [
     { domain: 'users', action: 'read' },

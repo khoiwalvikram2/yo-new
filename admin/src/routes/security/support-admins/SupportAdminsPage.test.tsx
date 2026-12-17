@@ -328,6 +328,34 @@ describe('/security/support-admins', () => {
     assert.ok(adminRolesCall)
   })
 
+  /* Owner 2026-12-17: an option the caller may not use is not shown. The server refuses, in this flow, an
+     administrator role and any role holding roles or security permissions; and it never revokes an administrator role. */
+  test('offers no role the server refuses to hand out, and no Revoke on an administrator role', async () => {
+    const WL_ROLE: Role = { id: 'role-wl', name: 'Whitelabel Admin', tenant: null, permissions: [{ domain: 'users', actions: ['view'] }], updatedAt: '2026-10-01T00:00:00.000Z' }
+    const ROLE_EDITOR: Role = { id: 'role-sec', name: 'Role Editor', tenant: null, permissions: [{ domain: 'security.roles', actions: ['create'] }], updatedAt: '2026-10-01T00:00:00.000Z' }
+    mocks.rolesData = { roles: [OPS, VIEW, WL_ROLE, ROLE_EDITOR] }
+    mocks.assignedData = { adminRoles: [WL_ROLE] }
+    const view = renderPage()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create support admin' }))
+    const create = await screen.findByRole('dialog', { name: 'Create support admin' })
+    fireEvent.click(within(create).getByRole('combobox', { name: 'Roles' }))
+    await screen.findByRole('option', { name: 'Viewer' })
+    assert.deepEqual(screen.getAllByRole('option').map((option) => option.textContent), ['Operations', 'Viewer'])
+    view.unmount()
+
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: 'More actions for Asha Menon' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Manage roles' }))
+    const drawer = await screen.findByRole('dialog', { name: 'Manage roles - administrator' })
+    const available = within(drawer).getByRole('table', { name: 'Available roles' })
+    assert.deepEqual(within(available).getAllByRole('button', { name: 'Assign' }).length, 2, 'Operations and Viewer only')
+    assert.ok(within(available).queryByText('Role Editor') === null)
+    const assigned = within(drawer).getByRole('table', { name: 'Assigned roles' })
+    assert.ok(within(assigned).getByText('Whitelabel Admin'))
+    assert.ok(within(assigned).queryByRole('button', { name: 'Revoke' }) === null)
+  })
+
   test('keeps status/logout/reset/delete actions and the destructive confirmation copy', async () => {
     renderPage()
     await openMore('Asha Menon')

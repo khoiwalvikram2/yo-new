@@ -31,7 +31,8 @@ vi.mock('@/shared/services/notification', () => ({
   notify: { success: feedback.success, error: feedback.error },
 }))
 
-const EDITOR = [{ domain: 'security.roles', actions: ['view', 'create', 'update'] }]
+/** A Super Admin holds all:*, so the editor offers every permission; a narrower caller is offered only what it holds. */
+const SUPER_ADMIN = [{ domain: 'all', actions: ['*'] }]
 
 const SERVER_PERMISSIONS = [
   { domain: 'players.list', actions: ['view', 'export'] },
@@ -214,7 +215,7 @@ beforeEach(() => {
     permissionsError: null,
     sent: [],
   }
-  auth.permissions = EDITOR
+  auth.permissions = SUPER_ADMIN
   feedback.success.mockReset()
   feedback.error.mockReset()
 })
@@ -228,26 +229,68 @@ describe('CreateEditRolePage guards', () => {
     assert.equal(server.permissionQueries, 0)
   })
 
-  test('a view-only caller passes the route guard but gets the legacy denial, before any request', async () => {
+  test('a view-only caller passes the route guard but gets the denial, before any request', async () => {
     auth.permissions = [{ domain: 'security.roles', actions: ['view'] }]
     renderAt('/security/roles/r7/edit')
     assert.ok(screen.getByText('Access denied'))
-    assert.ok(screen.getByText("You don't have permission to create or edit roles. Please contact your administrator."))
+    assert.ok(screen.getByText("You don't have permission to edit roles. Please contact your administrator."))
     await settle()
     assert.equal(server.permissionQueries, 0)
     assert.equal(server.roleQueries, 0)
     assert.ok(screen.queryByRole('textbox') === null)
   })
 
-  test('update alone, or the flat roles:write grant, may open the editor', async () => {
-    auth.permissions = [{ domain: 'security.roles', actions: ['update'] }]
+  /* Owner 2026-12-17: an admin without role-create permission gets no way to create a role. Update used to open
+     the create page too (the page admitted create OR update), so the address still worked for them. */
+  test('update without create opens an edit page but never the create page', async () => {
+    auth.permissions = [{ domain: 'security.roles', actions: ['view', 'update'] }]
+    const first = renderAt('/security/roles/new')
+    assert.ok(screen.getByText('Access denied'))
+    assert.ok(screen.getByText("You don't have permission to create roles. Please contact your administrator."))
+    assert.ok(screen.queryByRole('heading', { level: 1, name: 'Create role' }) === null)
+    await settle()
+    assert.equal(server.permissionQueries, 0, 'the refused create page asks for nothing')
+    first.unmount()
+
+    renderAt('/security/roles/r7/edit')
+    assert.ok(await screen.findByRole('heading', { level: 1, name: 'Edit role' }))
+    assert.ok(await screen.findByRole('textbox', { name: /^Role name/ }))
+  })
+
+  test('create without update opens the create page but never an edit page', async () => {
+    auth.permissions = [{ domain: 'security.roles', actions: ['view', 'create'] }]
+    const first = renderAt('/security/roles/r7/edit')
+    assert.ok(screen.getByText("You don't have permission to edit roles. Please contact your administrator."))
+    await settle()
+    assert.equal(server.roleQueries, 0, 'the refused edit page loads no role')
+    first.unmount()
+
+    renderAt('/security/roles/new')
+    assert.ok(await screen.findByRole('heading', { level: 1, name: 'Create role' }))
+  })
+
+  // The server lists the permissions, and reads a role, only to a caller who may view roles: without view the
+  // editor opened and could load nothing.
+  test('create or update without view gets the denial and asks for nothing', async () => {
+    auth.permissions = [{ domain: 'security.roles', actions: ['create', 'update'] }]
+    const first = renderAt('/security/roles/new')
+    assert.ok(screen.getByText("You don't have permission to create roles. Please contact your administrator."))
+    first.unmount()
+    renderAt('/security/roles/r7/edit')
+    assert.ok(screen.getByText("You don't have permission to edit roles. Please contact your administrator."))
+    await settle()
+    assert.equal(server.permissionQueries, 0)
+    assert.equal(server.roleQueries, 0)
+  })
+
+  test('the flat roles:write grant still opens both, as it grants create and update alike', async () => {
+    auth.permissions = [{ domain: 'roles', actions: ['read', 'write'] }]
     const first = renderAt('/security/roles/new')
     assert.ok(await screen.findByRole('heading', { level: 1, name: 'Create role' }))
     first.unmount()
 
-    auth.permissions = [{ domain: 'roles', actions: ['read', 'write'] }]
-    renderAt('/security/roles/new')
-    assert.ok(await screen.findByRole('heading', { level: 1, name: 'Create role' }))
+    renderAt('/security/roles/r7/edit')
+    assert.ok(await screen.findByRole('heading', { level: 1, name: 'Edit role' }))
   })
 })
 
@@ -346,6 +389,34 @@ describe('creating a role', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     assert.equal((await screen.findByTestId('location')).textContent, '/security/roles')
     assert.equal(server.creates.length, 0)
+  })
+
+  /* Live on asiasport 2026-12-17: the whitelabel admin pressed Grant all (224 of 224) and the server refused the role,
+     "Cannot grant permission support.chat:assign: you do not hold it". The editor now offers only what the caller
+     holds, so Grant all sends nothing the server refuses. */
+  test("a whitelabel admin's Grant all sends only the permissions that admin holds", async () => {
+    auth.permissions = [
+      { domain: 'roles', actions: ['read', 'write'] },
+      { domain: 'players.list', actions: ['view'] },
+    ]
+    renderAt('/security/roles/new')
+    await screen.findByRole('tablist', { name: 'Permission categories' })
+    assert.deepEqual(
+      screen.getAllByRole('tab').map((tab) => tab.textContent),
+      ['Players, 0 of 1 selected', 'Security, 0 of 3 selected'],
+    )
+    fireEvent.change(nameField(), { target: { value: 'Cashier' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Grant all' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create role' }))
+
+    await waitFor(() => assert.equal(server.creates.length, 1))
+    assert.deepEqual(server.creates[0], {
+      name: 'Cashier',
+      permissions: [
+        { domain: 'players.list', actions: ['view'] },
+        { domain: 'security.roles', actions: ['view', 'create', 'update'] },
+      ],
+    })
   })
 })
 

@@ -51,7 +51,9 @@ import {
   filterCategoryKeys,
   filterResources,
   grantAll,
+  grantablePermissions,
   hiddenGrants,
+  keepGrants,
   isFull,
   matchedLabel,
   offeredPermissions,
@@ -64,11 +66,15 @@ import {
   toggleCategory,
   toggleResource,
   totalStats,
+  withheldGrants,
+  withoutGrants,
   type CategoryHue,
   type ResourceItem,
   type SelectionStats,
 } from './permissionsSelectorModel'
 import { useModulesOff } from '@/shared/core/moduleAccessStore'
+import { useAuthStore } from '@/shared/core/authStore'
+import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping'
 import styles from './PermissionsSelector.module.css'
 
 interface PermissionsSelectorProps {
@@ -244,7 +250,17 @@ export function PermissionsSelector({
 
   // Nothing of a module the whitelabel switched off is offered (owner 2026-12-10); empty for a Super Admin.
   const modulesOff = useModulesOff()
-  const offered = useMemo(() => offeredPermissions(permissionsByDomain, modulesOff), [permissionsByDomain, modulesOff])
+  const listed = useMemo(() => offeredPermissions(permissionsByDomain, modulesOff), [permissionsByDomain, modulesOff])
+  // Nor anything the caller does not hold (owner 2026-12-17): the server refuses a role that holds it, so Grant All
+  // made a role no one could save. A Super Admin holds all:* and is offered the whole list.
+  const callerPermissions = useAuthStore((state) => state.permissions)
+  const offered = useMemo(
+    () => grantablePermissions(listed, (domain, action) => hasPermissionWithNested(callerPermissions, domain, action)),
+    [listed, callerPermissions],
+  )
+  // The role's grants the caller may not hand out are not shown, and every change keeps them as they are.
+  const withheld = useMemo(() => withheldGrants(value, listed, offered), [value, listed, offered])
+  const shown = useMemo(() => withoutGrants(value, withheld), [value, withheld])
   const categories = useMemo(() => buildCategories(offered), [offered])
   const { categoryMap, orderedKeys } = categories
   const filteredKeys = useMemo(() => filterCategoryKeys(searchText, categories), [searchText, categories])
@@ -259,7 +275,7 @@ export function PermissionsSelector({
 
   // A toggle that changes nothing (turning off an action that is not granted) reports nothing, as before.
   const emit = (next: Permission[] | null) => {
-    if (next) onChange?.(next)
+    if (next) onChange?.(keepGrants(next, withheld))
   }
 
   const selectTab = (categoryKey: string, focus: boolean) => {
@@ -297,7 +313,7 @@ export function PermissionsSelector({
   const activeResources: ResourceItem[] = activeCategory ? categoryMap.get(activeCategory) || [] : []
   const currentResources = activeCategory ? filterResources(activeResources, searchText) : []
   const currentMeta = activeCategory ? categoryMeta(activeCategory) : null
-  const currentStats = categoryStats(activeResources, value)
+  const currentStats = categoryStats(activeResources, shown)
 
   if (loading) {
     return (
@@ -309,9 +325,9 @@ export function PermissionsSelector({
     )
   }
 
-  const overall = totalStats(categories, value)
+  const overall = totalStats(categories, shown)
   const progressPct = progressPercent(overall)
-  const activeCatsCount = activeCategoryCount(categories, value)
+  const activeCatsCount = activeCategoryCount(categories, shown)
   const tabsShown = activeCategory !== null && filteredKeys.includes(activeCategory)
   const panelProps = activeCategory === null
     ? {}
@@ -361,10 +377,10 @@ export function PermissionsSelector({
         </div>
 
         <div className={styles.bulk}>
-          <Button size="sm" icon={<IconChecks size={14} stroke={strokeFor(14)} />} onClick={() => emit([...grantAll(offered), ...hiddenGrants(value, modulesOff)])}>
+          <Button size="sm" icon={<IconChecks size={14} stroke={strokeFor(14)} />} onClick={() => emit([...grantAll(offered), ...hiddenGrants(shown, modulesOff)])}>
             Grant all
           </Button>
-          <Button size="sm" variant="danger" icon={<IconEraser size={14} stroke={strokeFor(14)} />} onClick={() => emit([...revokeAll(), ...hiddenGrants(value, modulesOff)])}>
+          <Button size="sm" variant="danger" icon={<IconEraser size={14} stroke={strokeFor(14)} />} onClick={() => emit([...revokeAll(), ...hiddenGrants(shown, modulesOff)])}>
             Revoke all
           </Button>
         </div>
@@ -408,7 +424,7 @@ export function PermissionsSelector({
                     categoryKey={catKey}
                     idPrefix={idPrefix}
                     active={catKey === activeCategory}
-                    stats={categoryStats(categoryMap.get(catKey) || [], value)}
+                    stats={categoryStats(categoryMap.get(catKey) || [], shown)}
                     onSelect={(categoryKey) => selectTab(categoryKey, false)}
                   />
                 ))}
@@ -423,7 +439,7 @@ export function PermissionsSelector({
                 resources={activeResources}
                 shown={currentResources}
                 stats={currentStats}
-                value={value}
+                value={shown}
                 onEmit={emit}
               />
             ) : (

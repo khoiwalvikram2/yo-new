@@ -13,7 +13,9 @@ import {
   adminCountLabel,
   adminStatus,
   auditDetails,
+  assignableRoles,
   availableRoles,
+  isPrivilegedRoleName,
   clampPage,
   createAdminIssues,
   createAdminSchema,
@@ -271,5 +273,42 @@ describe('create and IP forms', () => {
     assert.deepEqual(ipIssues({ cidr: '192.168.1.0/24' }), [])
     assert.deepEqual(await zodErrors<IpValues>(ipSchema, { cidr: '10.0.0.1' }), {})
     assert.deepEqual(addIpVariables(ASHA.id, { cidr: '10.0.0.1' }), { userId: ASHA.id, cidr: '10.0.0.1' })
+  })
+})
+
+/* Owner 2026-12-17: an option the caller may not use is not shown. The server refuses to hand out, in this flow, a
+   role named as a platform or whitelabel administrator, and (when delegating) any role holding all:*, roles or
+   security permissions, a Super Admin included; without delegation, any role holding more than the caller. */
+describe('the roles this page may hand out', () => {
+  const role = (id: string, name: string, permissions: Role['permissions']): Role =>
+    ({ id, name, tenant: null, permissions, updatedAt: '2026-12-17T00:00:00.000Z' })
+  const DESK = role('r1', 'Support Desk', [{ domain: 'support.chat', actions: ['view', 'reply'] }])
+  const WL = role('r2', 'Whitelabel Admin', [{ domain: 'players.list', actions: ['view'] }])
+  const SA = role('r3', 'Platform super-admin', [])
+  const ROLES_EDITOR = role('r4', 'Role Editor', [{ domain: 'security.roles', actions: ['view', 'create'] }])
+  const FLAT_ROLES = role('r5', 'Legacy Roles', [{ domain: 'roles', actions: ['read'] }])
+  const EVERYTHING = role('r6', 'Everything', [{ domain: 'all', actions: ['*'] }])
+  const CASINO = role('r7', 'Casino Desk', [{ domain: 'casino.management', actions: ['view'] }])
+  const ALL = [DESK, WL, SA, ROLES_EDITOR, FLAT_ROLES, EVERYTHING, CASINO]
+
+  test('administrator names are privileged, as the server reads them', () => {
+    assert.deepEqual(
+      ['Whitelabel Admin', 'whitelabel_admin', 'My Whitelabel Team', 'Super Admin', 'super_admin', 'Platform super-admin', 'Support Desk', 'Admin'].map(isPrivilegedRoleName),
+      [true, true, true, true, true, true, false, false],
+    )
+  })
+
+  test('delegating: no administrator role and none holding all:*, roles or security permissions', () => {
+    assert.deepEqual(assignableRoles(ALL, { delegation: true, callerPermissions: [] }).map((r) => r.id), ['r1', 'r7'])
+    assert.deepEqual(
+      assignableRoles(ALL, { delegation: true, callerPermissions: [{ domain: 'all', actions: ['*'] }] }).map((r) => r.id),
+      ['r1', 'r7'],
+      'the server refuses them to a Super Admin in this flow too',
+    )
+  })
+
+  test('not delegating: only roles the caller holds in full, flat grants counted', () => {
+    const caller = [{ domain: 'casino', actions: ['read'] }, { domain: 'security.roles', actions: ['view', 'create', 'assign'] }]
+    assert.deepEqual(assignableRoles(ALL, { delegation: false, callerPermissions: caller }).map((r) => r.id), ['r3', 'r4', 'r7'])
   })
 })

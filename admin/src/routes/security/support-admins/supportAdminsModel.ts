@@ -5,7 +5,8 @@
  * Nothing here logs, stores or copies a password: the create-form functions take the typed values and return
  * messages or the mutation variables, and nothing else. */
 import { z } from 'zod'
-import type { Role } from '@/state/rbacStore'
+import type { Permission, Role } from '@/state/rbacStore'
+import { hasPermissionWithNested } from '@/shared/core/nestedPermissionMapping'
 import type { TableExportColumn } from '@/shared/utils/tableExport'
 import type { StatusPillTone } from '@/ui/components/StatusPill'
 
@@ -207,6 +208,41 @@ export function effectivePermissions(roles: readonly Role[]): EffectivePermissio
 export function permissionCountLabel(role: Role): string {
   const totalPerms = role.permissions.reduce((sum, p) => sum + p.actions.length, 0)
   return `${totalPerms} permissions`
+}
+
+/**
+ * A role named as a platform or whitelabel administrator: the server never hands one out, nor revokes one, on this
+ * page (admin-backend rbacService.isPrivilegedAdminRoleName and revokeRoleFromAdmin read the name the same way).
+ */
+export function isPrivilegedRoleName(name: string): boolean {
+  const lower = (name || '').toLowerCase()
+  return lower.includes('whitelabel') || (lower.includes('super') && lower.includes('admin'))
+}
+
+/** A permission over the permission system itself: a delegated role may not carry one (all:*, roles, security.*). */
+function governsPermissions(domain: string): boolean {
+  return domain === 'all' || domain === 'roles' || domain === 'security' || domain.startsWith('security.')
+}
+
+/**
+ * The roles this page may hand out (owner 2026-12-17: an option the caller may not use is not shown). The server's
+ * rule (rbacService.ensureNoPrivilegeEscalation) is the one copied here. Delegating (creating a support admin, or a
+ * caller holding support-admins create or update): no administrator role and none over the permission system, a
+ * Super Admin included. Otherwise: only a role every permission of which the caller holds, flat grants counted.
+ */
+export function assignableRoles(
+  roles: readonly Role[],
+  { delegation, callerPermissions }: { delegation: boolean; callerPermissions: readonly Permission[] },
+): Role[] {
+  if (delegation) {
+    return roles.filter((role) => !isPrivilegedRoleName(role.name) && !role.permissions.some((p) => governsPermissions(p.domain)))
+  }
+  const held = callerPermissions as Permission[]
+  return roles.filter((role) =>
+    role.permissions.every((p) =>
+      (p.actions.includes('*') ? ['*'] : p.actions).every((action) => hasPermissionWithNested(held, p.domain, action)),
+    ),
+  )
 }
 
 /** The roles not yet assigned, in the Roles query's order. */

@@ -84,6 +84,20 @@ export function ensureMayChangeRole(permissions: unknown, existingRoleName: stri
       'and only a platform administrator may change it.'
   )
 }
+/**
+ * The pairs a role change adds: those in `proposed` the role does not already hold. A save that keeps a pair the
+ * role holds hands nothing new to anyone, so only the added ones go through ensureActorMayGrantPermissions.
+ * A pair dropped by one save and sent again by a later one is added again, and checked. `all` is always checked,
+ * kept or not: only a platform Super Admin may define a role that holds it.
+ */
+export function pairsAddedTo(
+  held: ReadonlyArray<{ domain: string; action: string }>,
+  proposed: ReadonlyArray<{ domain: string; action: string }>
+): Array<{ domain: string; action: string }> {
+  const have = new Set(held.filter((p) => p.domain !== 'all').map((p) => `${p.domain}:${p.action}`))
+  return proposed.filter((p) => !have.has(`${p.domain}:${p.action}`))
+}
+
 export async function ensureActorMayGrantPermissions(
   actorUserId: number,
   tenant: string,

@@ -32,7 +32,8 @@ type RolesTableProps = {
   /** The card's head: the one search. */
   head?: ReactNode
   fetching: boolean
-  onEdit: (role: GraphQLRole) => void
+  /** Left out for a caller without security.roles:update: the row menu then has no Edit role. */
+  onEdit?: (role: GraphQLRole) => void
   onView: (role: GraphQLRole) => void
   onDelete: (roleId: string) => void | Promise<void>
   deleting: boolean
@@ -197,7 +198,7 @@ export function RolesTable({
                 }
               >
                 <MenuItem icon={icon(IconEye)} onSelect={() => onView(role)}>View permissions</MenuItem>
-                <MenuItem icon={icon(IconPencil)} onSelect={() => onEdit(role)}>Edit role</MenuItem>
+                {onEdit ? <MenuItem icon={icon(IconPencil)} onSelect={() => onEdit(role)}>Edit role</MenuItem> : null}
                 <RBACGuard required={[{ domain: 'security.roles', actions: ['delete'] }]} fallback={null}>
                   <MenuSeparator />
                   <MenuItem icon={icon(IconTrash)} tone="danger" disabled={deleting} onSelect={() => requestDelete(role)}>

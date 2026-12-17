@@ -15,6 +15,7 @@ import { Tabs, type TabItem } from '@/ui/components/Tabs'
 import {
   effectivePermissions,
   formatAction,
+  isPrivilegedRoleName,
   permissionCountLabel,
   timelineTone,
   type AdminUser,
@@ -132,7 +133,8 @@ export function ManageRolesDrawer({
                     empty={<EmptyState title="No roles assigned" inset="none" />}
                     pagination={false}
                     rowActions={canAssign ? (role) => ({
-                      primary: (
+                      // The server never revokes an administrator role here, so it offers no Revoke (owner 2026-12-17).
+                      primary: isPrivilegedRoleName(role.name) ? null : (
                         <Button
                           size="xs"
                           variant="danger"

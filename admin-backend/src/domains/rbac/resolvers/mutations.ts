@@ -2,7 +2,7 @@ import { createRole, updateRoleDb, deleteRole, setRolePermissionsById, assignRol
 import { createAdminUser } from '@/repos/users/usersRepo.js'
 import { addIpToAllowlist, removeIpFromAllowlist } from '@/repos/adminSecurityRepo.js'
 import { recordAuditDb } from '@/repos/audit/auditRepo.js'
-import { ensureNoPrivilegeEscalation, ensureActorMayGrantPermissions, ensureMayUseRoleName, ensureMayChangeRole } from '@/domains/rbac/services/rbacService.js'
+import { ensureNoPrivilegeEscalation, ensureActorMayGrantPermissions, ensureMayUseRoleName, ensureMayChangeRole, pairsAddedTo } from '@/domains/rbac/services/rbacService.js'
 import { assertCanActOnUser } from '@src/domains/common/userTarget.js'
 import { hasPermission } from '@/domains/common/auth.js'
 import { z } from 'zod'
@@ -202,7 +202,10 @@ export const rbacMutationResolvers = {
         if (!userId) {
           return { success: false, message: 'Unauthorized: authentication required', role: null }
         }
-        await ensureActorMayGrantPermissions(userId, tenant, permPairs)
+        // Only what the save adds is the author's to give: a pair the role already holds hands nothing new to
+        // anyone. Checking every pair refused a Whitelabel Admin any save of a seeded role holding one it lacks
+        // (Manager risk:read), a rename included (2026-12-17).
+        await ensureActorMayGrantPermissions(userId, tenant, pairsAddedTo(before.permissions, permPairs))
       }
       
       // The name and the permissions land together or not at all.
@@ -315,7 +318,8 @@ export const rbacMutationResolvers = {
         return { success: false, message: 'Role not found', role: null }
       }
       ensureMayChangeRole(ctx?.permissions, before.name)
-      await ensureActorMayGrantPermissions(userId, tenant, permPairs)
+      // As in updateRBACRole: only the pairs this save adds are checked.
+      await ensureActorMayGrantPermissions(userId, tenant, pairsAddedTo(before.permissions, permPairs))
 
       await setRolePermissionsById(id, permPairs, tenant)
       

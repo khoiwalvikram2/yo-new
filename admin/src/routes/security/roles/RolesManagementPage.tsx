@@ -61,9 +61,10 @@ export default function RolesManagementPage() {
   const { formatDate } = useFormatDate()
   const permissions = useAuthStore((state) => state.permissions)
   const hasReadPermission = hasPermissionWithNested(permissions, 'security.roles', 'view')
-  const hasWritePermission =
-    hasPermissionWithNested(permissions, 'security.roles', 'create') ||
-    hasPermissionWithNested(permissions, 'security.roles', 'update')
+  // Each option shows only to a caller who may use it (owner 2026-12-17): Create role used to show to anyone
+  // holding update, and Edit role to everyone.
+  const canCreate = hasPermissionWithNested(permissions, 'security.roles', 'create')
+  const canUpdate = hasPermissionWithNested(permissions, 'security.roles', 'update')
 
   const {
     data: rolesData,
@@ -161,7 +162,7 @@ export default function RolesManagementPage() {
         title={PAGE_TITLE}
         sub={pageEyebrow ? `${pageEyebrow} · ${countLabel}` : countLabel}
         actions={
-          hasWritePermission ? (
+          canCreate ? (
             <Button
               variant="primary"
               size="sm"
@@ -223,7 +224,7 @@ export default function RolesManagementPage() {
           />
         }
         fetching={rolesLoading}
-        onEdit={(role) => navigate(roleEditPath(role.id))}
+        onEdit={canUpdate ? (role) => navigate(roleEditPath(role.id)) : undefined}
         onView={setRoleToView}
         onDelete={handleDelete}
         deleting={deleting}

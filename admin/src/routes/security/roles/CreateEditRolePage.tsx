@@ -58,11 +58,15 @@ function CreateEditRolePageContent() {
   const isEdit = Boolean(id)
 
   const permissions = useAuthStore(s => s.permissions)
-  const hasWritePermission = hasPermissionWithNested(permissions, 'security.roles', 'create') || hasPermissionWithNested(permissions, 'security.roles', 'update')
+  // The create page needs create and an edit page needs update (owner 2026-12-17): either one used to open both,
+  // so a caller without role-create could still reach /security/roles/new by its address. Both need view too: the
+  // server lists the permissions and reads a role only to a caller who may view roles.
+  const mayOpen =
+    hasPermissionWithNested(permissions, 'security.roles', 'view') &&
+    hasPermissionWithNested(permissions, 'security.roles', isEdit ? 'update' : 'create')
 
-  // The same check as before, now made before the editor mounts, so a caller who may only view roles starts
-  // no request for the role or the permission list.
-  if (!hasWritePermission) {
+  // Made before the editor mounts, so a refused caller starts no request for the role or the permission list.
+  if (!mayOpen) {
     return (
       <Page>
         <Notice
@@ -70,7 +74,7 @@ function CreateEditRolePageContent() {
           icon={<IconShieldLock size={18} stroke={strokeFor(18)} />}
           title="Access denied"
         >
-          You don&apos;t have permission to create or edit roles. Please contact your administrator.
+          You don&apos;t have permission to {isEdit ? 'edit' : 'create'} roles. Please contact your administrator.
         </Notice>
       </Page>
     )

@@ -419,6 +419,81 @@ export function hiddenGrants(value: readonly Permission[], modulesOff: readonly 
   return value.filter((p) => isDomainInModules(p.domain, modulesOff))
 }
 
+/**
+ * The permissions the caller may hand out (owner 2026-12-17: an option the caller may not use is not shown). The
+ * server refuses a role holding any permission its author does not hold ("Privilege escalation is not allowed"),
+ * so offering those let a whitelabel admin's Grant All pick support.chat:assign and the role was never created.
+ * `mayGrant` is the check that authorizes the caller everywhere else, flat grants included. Flat domains pass
+ * through: the editor never shows them. A Super Admin (all:*) may grant everything and is offered the whole list.
+ */
+export function grantablePermissions(
+  permissionsByDomain: Readonly<Record<string, string[]>>,
+  mayGrant: (domain: string, action: string) => boolean,
+): Record<string, string[]> {
+  const out: Record<string, string[]> = {}
+  for (const [domain, actions] of Object.entries(permissionsByDomain)) {
+    if (!domain.includes('.')) {
+      out[domain] = actions
+      continue
+    }
+    const held = actions.filter((action) => mayGrant(domain, action))
+    if (held.length) out[domain] = held
+  }
+  return out
+}
+
+/**
+ * The role's grants the caller may not hand out: in the list the editor would show, but not offered to this
+ * caller. They are not shown, and every change keeps them as they are. Flat entries and permissions the list does
+ * not have are not withheld: they are handled as before.
+ */
+export function withheldGrants(
+  value: readonly Permission[],
+  shownList: Readonly<Record<string, string[]>>,
+  offered: Readonly<Record<string, string[]>>,
+): Permission[] {
+  const out: Permission[] = []
+  for (const p of value) {
+    if (!p.domain.includes('.')) continue
+    const listed = shownList[p.domain] ?? []
+    const mine = offered[p.domain] ?? []
+    const actions = p.actions.filter((action) => listed.includes(action) && !mine.includes(action))
+    if (actions.length) out.push({ domain: p.domain, actions })
+  }
+  return out
+}
+
+/** The list without the withheld grants (what the editor shows and changes); an entry left empty is dropped. */
+export function withoutGrants(value: readonly Permission[], withheld: readonly Permission[]): Permission[] {
+  if (withheld.length === 0) return value as Permission[]
+  const out: Permission[] = []
+  for (const p of value) {
+    const held = withheld.find((w) => w.domain === p.domain)
+    if (!held) {
+      out.push(p)
+      continue
+    }
+    const actions = p.actions.filter((action) => !held.actions.includes(action))
+    if (actions.length) out.push({ ...p, actions })
+  }
+  return out
+}
+
+/** A changed list with the withheld grants put back: added to their entry, or a new entry at the end. */
+export function keepGrants(next: readonly Permission[], withheld: readonly Permission[]): Permission[] {
+  if (withheld.length === 0) return next as Permission[]
+  const out = next.map((p) => ({ ...p, actions: [...p.actions] }))
+  for (const w of withheld) {
+    const entry = out.find((p) => p.domain === w.domain)
+    if (!entry) {
+      out.push({ domain: w.domain, actions: [...w.actions] })
+      continue
+    }
+    for (const action of w.actions) if (!entry.actions.includes(action)) entry.actions.push(action)
+  }
+  return out
+}
+
 export function matchedLabel(count: number): string {
   return `${count} ${count === 1 ? 'category' : 'categories'} matched`
 }

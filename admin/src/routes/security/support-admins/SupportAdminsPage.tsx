@@ -48,6 +48,7 @@ import {
   EXPORT_SHEET,
   REMOVE_IP_CONFIRM,
   addIpVariables,
+  assignableRoles,
   availableRoles,
   clampPage,
   createAdminVariables,
@@ -184,7 +185,13 @@ function SupportAdminsPageContent() {
   )
   const allRoles = rolesData?.roles ?? []
   const assignedRoles = adminRolesData?.adminRoles ?? []
-  const unassignedRoles = availableRoles(allRoles, assignedRoles)
+  // Only roles the server will hand out are offered (owner 2026-12-17): creating a support admin always delegates;
+  // assigning delegates for a caller holding support-admins create or update, and is a subset check otherwise.
+  const delegates =
+    hasPermissionWithNested(permissions, 'security.support-admins', 'create') ||
+    hasPermissionWithNested(permissions, 'security.support-admins', 'update')
+  const creatableRoles = assignableRoles(allRoles, { delegation: true, callerPermissions: permissions })
+  const unassignedRoles = assignableRoles(availableRoles(allRoles, assignedRoles), { delegation: delegates, callerPermissions: permissions })
   const exportColumns = useMemo(() => supportAdminExportColumns((value) => formatDate(value)), [formatDate])
   const { exporting, handleExport } = useTableExport({
     data: filtered,
@@ -338,7 +345,7 @@ function SupportAdminsPageContent() {
       {createOpen ? (
         <CreateSupportAdminDrawer
           open
-          roles={allRoles}
+          roles={creatableRoles}
           creating={creating}
           restoreFocusTo={overlayTriggerRef}
           onOpenChange={setCreateOpen}
