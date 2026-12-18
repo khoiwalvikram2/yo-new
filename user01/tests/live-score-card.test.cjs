@@ -221,7 +221,7 @@ test('no score from the server: a quiet note, not an empty card', async () => {
 const TV = 'https://d3.ullu7.com/embed/{eventId}';
 const pageLoader = (features, reply = t20) => loader({
   '@/lib/app-settings': { useAppSettings: () => ({ parsedSettings: { features } }) },
-  '@/lib/auth': { useAuth: () => ({ isAuthenticated: false }) },
+  '@/lib/auth': { useAuth: () => ({ isAuthenticated: true, openAuthModal: () => {} }) },
   '@/lib/api/scorecard': { getSportsScorecard: async () => reply },
 }, globals);
 const event = { id: 'uuid-1', eventId: 'uuid-1', eventCode: '35826600', name: 'PAK v SL' };
@@ -232,19 +232,15 @@ test('the app setting liveScorecardEnabled reaches features; without it the scor
   assert.equal(parseSettingsArray([{ key: 'appName', value: 'x' }]).features.liveScorecardEnabled, false);
 });
 
-test('desktop: with the scorecard on, the Score tab shows the live card and the panel is not switched to TV', async () => {
+test('desktop, signed in: with the scorecard on, the live card shows by default and TV waits for a tap', async () => {
   const EventSidebar = pageLoader({ liveScorecardEnabled: true, liveTvUrl: TV })('src/components/sport-event/EventSidebar.tsx').default;
-  const modes = [];
-  const { container } = render(h(EventSidebar, { event, myBets: [], sidebarMode: 'score', onSidebarModeChange: mode => modes.push(mode) }));
+  const { container } = render(h(EventSidebar, { event, myBets: [] }));
   await waitFor(() => assert.ok(container.querySelector('[data-sport]'), 'score drawn'));
-  assert.equal(Boolean(container.querySelector('iframe')), false, 'no scorecard iframe');
-  assert.deepEqual(modes, [], 'stays on Score');
+  assert.equal(Boolean(container.querySelector('iframe')), false, 'no scorecard iframe, no TV yet');
 });
 
-test('phone: tapping Scorecard opens the live card', async () => {
+test('phone, signed in: the live card is open by default', async () => {
   const MobileScoreTvTabs = pageLoader({ liveScorecardEnabled: true })('src/components/sport-event/MobileScoreTvTabs.tsx').default;
-  const { container, getByText } = render(h(MobileScoreTvTabs, { eventId: '35826600' }));
-  assert.equal(Boolean(container.querySelector('.ls-card')), false, 'closed until tapped');
-  fireEvent.click(getByText('Scorecard'));
+  const { container } = render(h(MobileScoreTvTabs, { eventId: '35826600' }));
   await waitFor(() => assert.ok(container.querySelector('[data-sport]'), 'score drawn'));
 });

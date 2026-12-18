@@ -21,8 +21,10 @@ const STREAM = 'https://d3.ullu7.com/embed/35826600';
 
 const withSettings = features => loader({
   '@/lib/app-settings': { useAppSettings: () => ({ parsedSettings: { features } }) },
-  '@/lib/auth': { useAuth: () => ({ isAuthenticated: false }) },
+  '@/lib/auth': { useAuth: () => ({ isAuthenticated: true, openAuthModal: () => {} }) },
+  '@/lib/api/scorecard': { getSportsScorecard: async () => null },
 }, globals);
+const tapLiveTv = view => fireEvent.click(view.getByRole('button', { name: 'Live TV' }));
 
 test('the event code goes into the server URL in place of {eventId}', () => {
   const { buildLiveTvUrl } = loader({}, globals)('src/lib/sportsStreamUrls.ts');
@@ -44,35 +46,39 @@ test('the app setting liveTvUrl reaches features.liveTvUrl; without it there is 
 
 const event = { id: 'uuid-1', eventId: 'uuid-1', eventCode: '35826600', name: 'A v B' };
 
-test('desktop: the TV tab plays the stream for the event code', () => {
-  const EventSidebar = withSettings({ liveTvUrl: TEMPLATE, liveTvAndScoreCardEnabled: false })('src/components/sport-event/EventSidebar.tsx').default;
-  const { container } = render(h(EventSidebar, { event, myBets: [], sidebarMode: 'tv', onSidebarModeChange: () => {} }));
+test('desktop, signed in: Live TV plays the stream for the event code', () => {
+  const EventSidebar = withSettings({ liveTvUrl: TEMPLATE, liveScorecardEnabled: true })('src/components/sport-event/EventSidebar.tsx').default;
+  const view = render(h(EventSidebar, { event, myBets: [] }));
+  const { container } = view;
+  assert.equal(Boolean(container.querySelector('iframe')), false, 'TV waits for a tap');
+  tapLiveTv(view);
   const frame = container.querySelector('iframe[title="Live TV"]');
   assert.ok(Boolean(frame), 'a Live TV iframe is shown');
   assert.equal(frame.getAttribute('src'), STREAM);
 });
 
-test('desktop: with TV but no scorecard the panel opens on TV', () => {
+test('desktop, signed in: with TV but no scorecard the panel opens on TV', () => {
   const EventSidebar = withSettings({ liveTvUrl: TEMPLATE, liveTvAndScoreCardEnabled: false })('src/components/sport-event/EventSidebar.tsx').default;
-  const modes = [];
-  render(h(EventSidebar, { event, myBets: [], sidebarMode: 'score', onSidebarModeChange: mode => modes.push(mode) }));
-  assert.deepEqual(modes, ['tv']);
+  const { container } = render(h(EventSidebar, { event, myBets: [] }));
+  assert.equal(container.querySelector('iframe[title="Live TV"]').getAttribute('src'), STREAM);
 });
 
-test('desktop: a site without LIVE_TV_URL shows no stream and stays on Score', () => {
+test('desktop: a site without LIVE_TV_URL shows no stream, only a note when Live TV is tapped', () => {
   const EventSidebar = withSettings({ liveTvAndScoreCardEnabled: false })('src/components/sport-event/EventSidebar.tsx').default;
-  const modes = [];
-  const { container } = render(h(EventSidebar, { event, myBets: [], sidebarMode: 'tv', onSidebarModeChange: mode => modes.push(mode) }));
+  const view = render(h(EventSidebar, { event, myBets: [] }));
+  const { container } = view;
+  assert.equal(Boolean(container.querySelector('iframe')), false, 'nothing open by default');
+  tapLiveTv(view);
   assert.equal(Boolean(container.querySelector('iframe')), false, 'no iframe');
   assert.match(container.textContent, /Not available for this site\./);
-  assert.deepEqual(modes, []);
 });
 
-test('phone: tapping Live TV opens the stream for the event code', () => {
-  const MobileScoreTvTabs = withSettings({ liveTvUrl: TEMPLATE, liveTvAndScoreCardEnabled: false })('src/components/sport-event/MobileScoreTvTabs.tsx').default;
-  const { container, getByText } = render(h(MobileScoreTvTabs, { eventId: '35826600' }));
-  assert.equal(Boolean(container.querySelector('iframe')), false, 'closed until tapped');
-  fireEvent.click(getByText('Live TV'));
+test('phone, signed in: Live TV opens the stream for the event code', () => {
+  const MobileScoreTvTabs = withSettings({ liveTvUrl: TEMPLATE, liveScorecardEnabled: true })('src/components/sport-event/MobileScoreTvTabs.tsx').default;
+  const view = render(h(MobileScoreTvTabs, { eventId: '35826600' }));
+  const { container } = view;
+  assert.equal(Boolean(container.querySelector('iframe')), false, 'TV waits for a tap');
+  tapLiveTv(view);
   const frame = container.querySelector('iframe[title="Live TV"]');
   assert.ok(Boolean(frame), 'a Live TV iframe is shown');
   assert.equal(frame.getAttribute('src'), STREAM);
@@ -80,7 +86,8 @@ test('phone: tapping Live TV opens the stream for the event code', () => {
 
 test('the old grandwinn-com TV (e765432 dtv.php) is gone: without liveTvUrl there is no stream', () => {
   const EventSidebar = withSettings({ liveTvAndScoreCardEnabled: true })('src/components/sport-event/EventSidebar.tsx').default;
-  const { container } = render(h(EventSidebar, { event, myBets: [], sidebarMode: 'tv', onSidebarModeChange: () => {} }));
-  assert.equal(Boolean(container.querySelector('iframe[title="Live TV"]')), false, 'no Live TV iframe');
+  const view = render(h(EventSidebar, { event, myBets: [] }));
+  tapLiveTv(view);
+  assert.equal(Boolean(view.container.querySelector('iframe[title="Live TV"]')), false, 'no Live TV iframe');
   assert.equal(require('node:fs').readFileSync(require('node:path').join(__dirname, '../src/lib/sportsStreamUrls.ts'), 'utf8').includes('diamondcricketid'), false, 'no old TV host left');
 });

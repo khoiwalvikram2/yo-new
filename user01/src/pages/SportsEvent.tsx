@@ -35,7 +35,6 @@ import '../components/sport-event/nova-sports-event.css'
 export default function SportsEventPage() {
   const { isMobile } = useBetSlip()
   const [activeTab, setActiveTab] = useState('all')
-  const [sidebarMode, setSidebarMode] = useState<'score' | 'tv'>('score')
   const [isLoading, setIsLoading] = useState<boolean>(true)
   // Bumped by "Try again" when the event could not be loaded (network, rate limit, unknown id).
   const [loadAttempt, setLoadAttempt] = useState(0)
@@ -725,14 +724,14 @@ export default function SportsEventPage() {
                 leagueEvents={leagueEvents}
               />
 
-              {/* Mobile Score & TV Tabs - visible only below xl */}
-              <MobileScoreTvTabs
+              {/* Mobile Score & TV Tabs - only below xl, so the score is not polled twice nor a stream played out of sight */}
+              {isMobile && <MobileScoreTvTabs
                 eventId={
                   (event.eventCode != null ? String(event.eventCode) : '') ||
                   event.eventId ||
                   event.id
                 }
-              />
+              />}
 
               {/* Market Tabs */}
               <MarketTabs
@@ -774,8 +773,7 @@ export default function SportsEventPage() {
                   <EventSidebar
                     event={event}
                     myBets={myBets}
-                    sidebarMode={sidebarMode}
-                    onSidebarModeChange={setSidebarMode}
+                    offscreen={isMobile}
                     analyticsData={analytics}
                   />
                 </div>
