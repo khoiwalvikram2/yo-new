@@ -94,10 +94,12 @@ export type RoleWithPermissions = {
   tenant: string
   permissions: PermissionPair[]
   updatedAt: string
+  /** roles.is_whitelabel_admin, as stored (isWhitelabelAdminRole also reads the name, for unflagged tenants). */
+  isWhitelabelAdmin?: boolean
 }
 
 export async function listRoles(tenant = 'default'): Promise<RoleWithPermissions[]> {
-  const rs = await db.select({ id: roles.id, name: roles.name, tenant: roles.tenant, updatedAt: roles.updatedAt }).from(roles).where(eq(roles.tenant, tenant))
+  const rs = await db.select({ id: roles.id, name: roles.name, tenant: roles.tenant, updatedAt: roles.updatedAt, isWhitelabelAdmin: roles.isWhitelabelAdmin }).from(roles).where(eq(roles.tenant, tenant))
   if (!rs.length) return []
   const roleIds = rs.map(r => r.id)
   const rps = await db.select({ roleId: rolePermissions.roleId, domain: permissions.domain, action: permissions.action })
@@ -117,12 +119,13 @@ export async function listRoles(tenant = 'default'): Promise<RoleWithPermissions
     name: r.name, 
     tenant: r.tenant || tenant, 
     permissions: byRole.get(r.id) ?? [], 
-    updatedAt: (r.updatedAt instanceof Date ? r.updatedAt : new Date(r.updatedAt || Date.now())).toISOString()
+    updatedAt: (r.updatedAt instanceof Date ? r.updatedAt : new Date(r.updatedAt || Date.now())).toISOString(),
+    isWhitelabelAdmin: r.isWhitelabelAdmin === true,
   }))
 }
 
 export async function getRoleById(roleId: number, tenant = 'default'): Promise<RoleWithPermissions | null> {
-  const rs = await db.select({ id: roles.id, name: roles.name, tenant: roles.tenant, updatedAt: roles.updatedAt })
+  const rs = await db.select({ id: roles.id, name: roles.name, tenant: roles.tenant, updatedAt: roles.updatedAt, isWhitelabelAdmin: roles.isWhitelabelAdmin })
     .from(roles)
     .where(and(eq(roles.id, roleId), eq(roles.tenant, tenant)))
   if (!rs.length) return null
@@ -139,7 +142,8 @@ export async function getRoleById(roleId: number, tenant = 'default'): Promise<R
     name: role.name,
     tenant: role.tenant || tenant,
     permissions: rolePerms,
-    updatedAt: (role.updatedAt instanceof Date ? role.updatedAt : new Date(role.updatedAt || Date.now())).toISOString()
+    updatedAt: (role.updatedAt instanceof Date ? role.updatedAt : new Date(role.updatedAt || Date.now())).toISOString(),
+    isWhitelabelAdmin: role.isWhitelabelAdmin === true,
   }
 }
 
@@ -147,7 +151,7 @@ export async function getAdminRoles(userId: number, tenant = 'default'): Promise
   const urs = await db.select({ roleId: userRoles.roleId }).from(userRoles).where(and(eq(userRoles.userId, userId), eq(userRoles.tenant, tenant)))
   if (!urs.length) return []
   const roleIds = urs.map(u => u.roleId)
-  const rs = await db.select({ id: roles.id, name: roles.name, tenant: roles.tenant, updatedAt: roles.updatedAt })
+  const rs = await db.select({ id: roles.id, name: roles.name, tenant: roles.tenant, updatedAt: roles.updatedAt, isWhitelabelAdmin: roles.isWhitelabelAdmin })
     .from(roles)
     .where(and(inArray(roles.id, roleIds), eq(roles.tenant, tenant)))
   if (!rs.length) return []
@@ -168,7 +172,8 @@ export async function getAdminRoles(userId: number, tenant = 'default'): Promise
     name: r.name,
     tenant: r.tenant || tenant,
     permissions: byRole.get(r.id) ?? [],
-    updatedAt: (r.updatedAt instanceof Date ? r.updatedAt : new Date(r.updatedAt || Date.now())).toISOString()
+    updatedAt: (r.updatedAt instanceof Date ? r.updatedAt : new Date(r.updatedAt || Date.now())).toISOString(),
+    isWhitelabelAdmin: r.isWhitelabelAdmin === true,
   }))
 }
 

@@ -28,3 +28,19 @@ export function isSuperAdminRoleName(roleName: string): boolean {
 export function hasSuperAdminRoleName(roleNames: readonly string[] | undefined | null): boolean {
   return (roleNames ?? []).some(isSuperAdminRoleName)
 }
+
+/**
+ * Names a whitelabel's administrator role carries in tenants whose `roles.is_whitelabel_admin` flag was never set
+ * (createWhitelabel set no flag before 2026-12-17). The same names the CRM surface falls back to.
+ */
+const WHITELABEL_ADMIN_ROLE_NAMES = ['whitelabel admin', 'whitelabel_admin', 'wl admin']
+
+/**
+ * The whitelabel's own administrator role: the flagged one, or one named as such where nothing is flagged. A role
+ * that merely mentions "whitelabel" is not it, and a Super Admin name never is.
+ */
+export function isWhitelabelAdminRole(role: { name: string; isWhitelabelAdmin?: boolean | null }): boolean {
+  if (isSuperAdminRoleName(role.name)) return false
+  if (role.isWhitelabelAdmin === true) return true
+  return WHITELABEL_ADMIN_ROLE_NAMES.includes((role.name || '').trim().toLowerCase())
+}

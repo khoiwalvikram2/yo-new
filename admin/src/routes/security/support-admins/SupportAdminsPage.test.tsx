@@ -44,6 +44,7 @@ const mocks = vi.hoisted(() => ({
   guardCalls: [] as Array<{ required: unknown; requireAny?: boolean }>,
   allowed: new Set<string>(),
   currentUserId: 'current-user',
+  callerRoles: [] as string[],
   online: new Set<string>(),
   exportOptions: [] as Array<Record<string, unknown>>,
   handleExport: vi.fn(),
@@ -75,8 +76,9 @@ vi.mock('@/shared/core/RBACGuard', () => ({
 }))
 
 vi.mock('@/shared/core/authStore', () => ({
-  useAuthStore: (selector: (state: { permissions: string[]; user: { id: string } }) => unknown) => selector({
+  useAuthStore: (selector: (state: { permissions: string[]; roles: string[]; user: { id: string } }) => unknown) => selector({
     permissions: [],
+    roles: mocks.callerRoles,
     user: { id: mocks.currentUserId },
   }),
 }))
@@ -185,6 +187,7 @@ beforeEach(() => {
     'security.roles:assign',
   ])
   mocks.currentUserId = SELF.id
+  mocks.callerRoles = []
   mocks.online = new Set([ASHA.id])
   mocks.exportOptions.length = 0
   mocks.handleExport.mockReset()
@@ -347,6 +350,58 @@ describe('/security/support-admins', () => {
     const assigned = within(drawer).getByRole('table', { name: 'Assigned roles' })
     assert.ok(within(assigned).getByText('Whitelabel Admin'))
     assert.ok(within(assigned).queryByRole('button', { name: 'Revoke' }) === null)
+  })
+
+  /* Owner 2026-12-18: a Whitelabel Admin may create another Whitelabel Admin; only a Super Admin deactivates, resets
+     or deletes one (the server refuses anyone else: userTarget, rbacService.delegatedRoleRefusal). */
+  describe('the Whitelabel Admin role', () => {
+    const WL_ROLE: Role = {
+      id: 'role-wl', name: 'Whitelabel Admin', tenant: null, permissions: [{ domain: 'roles', actions: ['read', 'assign'] }],
+      updatedAt: '2026-10-01T00:00:00.000Z', isWhitelabelAdmin: true,
+    }
+    const PEER: AdminUser = {
+      id: 'admin-peer-123456', name: 'Peer Owner', email: 'peer@example.test', status: 'ACTIVE', roles: [WL_ROLE], createdAt: '2026-09-22T09:00:00.000Z',
+    }
+    beforeEach(() => {
+      mocks.rolesData = { roles: [OPS, VIEW, WL_ROLE] }
+      mocks.supportData = { supportAdmins: [SELF, ASHA, PEER] }
+    })
+
+    test('a Whitelabel Admin is offered it, and may only view a peer\'s activity', async () => {
+      mocks.callerRoles = ['Whitelabel Admin']
+      const view = renderPage()
+      fireEvent.click(screen.getByRole('button', { name: 'Create Support Admin' }))
+      const create = await screen.findByRole('dialog', { name: 'Create Support Admin' })
+      fireEvent.click(within(create).getByRole('combobox', { name: 'Roles' }))
+      await screen.findByRole('option', { name: 'Whitelabel Admin' })
+      assert.deepEqual(screen.getAllByRole('option').map((option) => option.textContent), ['Operations', 'Viewer', 'Whitelabel Admin'])
+      view.unmount()
+
+      renderPage()
+      assert.ok(screen.queryByRole('button', { name: 'Manage roles for Peer Owner' }) === null, 'no Manage Roles on a peer')
+      assert.ok(screen.getByRole('button', { name: 'Manage roles for Asha Menon' }), 'staff rows keep it')
+      await openMore('Peer Owner')
+      assert.deepEqual(screen.getAllByRole('menuitem').map((item) => item.textContent), ['View All Activity'])
+    })
+
+    test('staff without it are not offered it', async () => {
+      renderPage()
+      fireEvent.click(screen.getByRole('button', { name: 'Create Support Admin' }))
+      const create = await screen.findByRole('dialog', { name: 'Create Support Admin' })
+      fireEvent.click(within(create).getByRole('combobox', { name: 'Roles' }))
+      await screen.findByRole('option', { name: 'Viewer' })
+      assert.deepEqual(screen.getAllByRole('option').map((option) => option.textContent), ['Operations', 'Viewer'])
+    })
+
+    test('a Super Admin is offered it and keeps every action on a Whitelabel Admin', async () => {
+      mocks.allowed.add('all:*')
+      renderPage()
+      assert.ok(screen.getByRole('button', { name: 'Manage roles for Peer Owner' }))
+      await openMore('Peer Owner')
+      for (const name of ['Deactivate', 'Force Logout', 'Reset Password', 'IP Allowlist', 'Delete']) {
+        assert.ok(screen.getByRole('menuitem', { name }), name)
+      }
+    })
   })
 
   test('keeps status/logout/reset/delete actions and the destructive confirmation copy', async () => {

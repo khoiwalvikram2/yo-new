@@ -12,6 +12,8 @@ export interface Role {
   tenant: string | null
   permissions: Permission[]
   updatedAt: string
+  /** The whitelabel's administrator role, as the server marks it (Roles, AdminRoles and SupportAdmins send it). */
+  isWhitelabelAdmin?: boolean | null
 }
 
 interface RBACState {

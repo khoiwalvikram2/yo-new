@@ -96,6 +96,16 @@ describe('decideUserTarget', () => {
     assert.deepEqual(decideUserTarget(financeStaff, lookAlike, 'account'), { ok: false, reason: 'staff_account' })
   })
 
+  // Owner 2026-12-18: a Whitelabel Admin is deactivated, logged out, reset or deleted by a Super Admin only, not by a
+  // peer Whitelabel Admin nor by staff holding staff management.
+  it("a Whitelabel Admin's account is acted on by the platform Super Admin only", () => {
+    const peer = account({ roles: ['Whitelabel Admin'], whitelabelAdmin: true })
+    assert.deepEqual(decideUserTarget(wlAdmin, peer, 'account'), { ok: false, reason: 'whitelabel_admin' })
+    assert.deepEqual(decideUserTarget(financeStaff, peer, 'account'), { ok: false, reason: 'staff_account' })
+    assert.deepEqual(decideUserTarget(wlAdmin, peer, 'player'), { ok: false, reason: 'staff_account' })
+    assert.deepEqual(decideUserTarget(platform, peer, 'account'), { ok: true })
+  })
+
   it('an account whose every role was revoked is no longer staff', () => {
     assert.deepEqual(decideUserTarget(financeStaff, account({ roles: [] }), 'account'), { ok: true })
   })
@@ -167,7 +177,8 @@ describe('assertCanActOnUser (account reader replaced, database a tripwire)', ()
       1: { tenant: 'default', roles: ['Super Admin'], platformAccount: true },
       10: { tenant: WL, roles: [], platformAccount: false },
       11: { tenant: WL, roles: [], platformAccount: false },
-      20: { tenant: WL, roles: ['Whitelabel Admin'], platformAccount: false },
+      20: { tenant: WL, roles: ['Deposit Staff'], platformAccount: false },
+      21: { tenant: WL, roles: ['Whitelabel Admin'], platformAccount: false, whitelabelAdmin: true },
       30: { tenant: 'kondareddi-com', roles: [], platformAccount: false },
     }
     mock.method(pool as any, 'query', async () => { dbTouches++; throw new Error('DB_TOUCHED') })
@@ -203,6 +214,11 @@ describe('assertCanActOnUser (account reader replaced, database a tripwire)', ()
     await assert.rejects(assertCanActOnUser(admin(WL, STAFF_ADMIN), 20, 'change the password of'), { message: 'Forbidden: insufficient permissions to change the password of this user' })
     await assert.rejects(assertCanActOnUser(admin(WL, PLAYER_ADMIN), 20, 'change the status of', 'account'), { message: 'Forbidden: insufficient permissions to change the status of this user' })
     await assertCanActOnUser(admin(WL, STAFF_ADMIN), 20, 'change the status of', 'account')
+  })
+
+  it("refuses a Whitelabel Admin's account to everyone but the platform Super Admin", async () => {
+    await assert.rejects(assertCanActOnUser(admin(WL, STAFF_ADMIN), 21, 'change the status of', 'account'), { message: 'Forbidden: only a Super Admin can change the status of a Whitelabel Admin' })
+    await assertCanActOnUser(admin(WL, [{ domain: 'all', actions: ['*'] }]), 21, 'change the status of', 'account')
   })
 
   it('refuses the platform Super Admin to default-tenant staff', async () => {

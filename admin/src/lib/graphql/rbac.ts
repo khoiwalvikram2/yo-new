@@ -11,6 +11,7 @@ export const ROLES = gql`
         actions
       }
       updatedAt
+      isWhitelabelAdmin
     }
   }
 `
@@ -50,6 +51,7 @@ export const ADMIN_ROLES = gql`
         actions
       }
       updatedAt
+      isWhitelabelAdmin
     }
   }
 `
@@ -165,6 +167,7 @@ export const SUPPORT_ADMINS = gql`
           actions
         }
         updatedAt
+        isWhitelabelAdmin
       }
     }
   }

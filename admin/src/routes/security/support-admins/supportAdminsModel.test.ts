@@ -15,7 +15,9 @@ import {
   auditDetails,
   assignableRoles,
   availableRoles,
+  holdsWhitelabelAdminRole,
   isPrivilegedRoleName,
+  mayManageAdmin,
   clampPage,
   createAdminIssues,
   createAdminSchema,
@@ -280,10 +282,10 @@ describe('create and IP forms', () => {
    role named as a platform or whitelabel administrator, and (when delegating) any role holding all:*, roles or
    security permissions, a Super Admin included; without delegation, any role holding more than the caller. */
 describe('the roles this page may hand out', () => {
-  const role = (id: string, name: string, permissions: Role['permissions']): Role =>
-    ({ id, name, tenant: null, permissions, updatedAt: '2026-12-17T00:00:00.000Z' })
+  const role = (id: string, name: string, permissions: Role['permissions'], isWhitelabelAdmin = false): Role =>
+    ({ id, name, tenant: null, permissions, updatedAt: '2026-12-17T00:00:00.000Z', isWhitelabelAdmin })
   const DESK = role('r1', 'Support Desk', [{ domain: 'support.chat', actions: ['view', 'reply'] }])
-  const WL = role('r2', 'Whitelabel Admin', [{ domain: 'players.list', actions: ['view'] }])
+  const WL = role('r2', 'Whitelabel Admin', [{ domain: 'players.list', actions: ['view'] }], true)
   const SA = role('r3', 'Platform super-admin', [])
   const ROLES_EDITOR = role('r4', 'Role Editor', [{ domain: 'security.roles', actions: ['view', 'create'] }])
   const FLAT_ROLES = role('r5', 'Legacy Roles', [{ domain: 'roles', actions: ['read'] }])
@@ -300,11 +302,34 @@ describe('the roles this page may hand out', () => {
 
   test('delegating: no administrator role and none holding all:*, roles or security permissions', () => {
     assert.deepEqual(assignableRoles(ALL, { delegation: true, callerPermissions: [] }).map((r) => r.id), ['r1', 'r7'])
+  })
+
+  /* Owner 2026-12-18: a Super Admin, or a Whitelabel Admin holding the role, may give the Whitelabel Admin role here
+     (rbacService.delegatedRoleRefusal); the Super Admin role is never offered. */
+  test('delegating: the Whitelabel Admin role for a Super Admin or a holder of it, never the Super Admin role', () => {
+    const SUPER = [{ domain: 'all', actions: ['*'] }]
+    const STAFF_MANAGER = [{ domain: 'roles', actions: ['read', 'assign'] }]
+    assert.deepEqual(assignableRoles(ALL, { delegation: true, callerPermissions: SUPER }).map((r) => r.id), ['r1', 'r2', 'r7'])
     assert.deepEqual(
-      assignableRoles(ALL, { delegation: true, callerPermissions: [{ domain: 'all', actions: ['*'] }] }).map((r) => r.id),
-      ['r1', 'r7'],
-      'the server refuses them to a Super Admin in this flow too',
+      assignableRoles(ALL, { delegation: true, callerPermissions: STAFF_MANAGER, callerRoleNames: ['Whitelabel Admin'] }).map((r) => r.id),
+      ['r1', 'r2', 'r7'],
     )
+    assert.deepEqual(
+      assignableRoles(ALL, { delegation: true, callerPermissions: STAFF_MANAGER, callerRoleNames: ['Finance Manager'] }).map((r) => r.id),
+      ['r1', 'r7'],
+    )
+    const unmarked = role('r8', 'Whitelabel Admin', [])
+    assert.deepEqual(assignableRoles([unmarked], { delegation: true, callerPermissions: SUPER }), [], 'the server marks the role; a name alone is not it')
+  })
+
+  test('a Whitelabel Admin is deactivated, reset or removed by a Super Admin only', () => {
+    const admin = (roles: Role[]) => ({ id: 'a1', name: 'A', email: null, createdAt: '2026-12-18T00:00:00.000Z', roles })
+    const STAFF_MANAGER = [{ domain: 'roles', actions: ['read', 'assign'] }]
+    assert.equal(holdsWhitelabelAdminRole(admin([DESK, WL])), true)
+    assert.equal(holdsWhitelabelAdminRole(admin([DESK])), false)
+    assert.equal(mayManageAdmin(admin([WL]), STAFF_MANAGER), false)
+    assert.equal(mayManageAdmin(admin([WL]), [{ domain: 'all', actions: ['*'] }]), true)
+    assert.equal(mayManageAdmin(admin([DESK]), STAFF_MANAGER), true)
   })
 
   test('not delegating: only roles the caller holds in full, flat grants counted', () => {

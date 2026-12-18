@@ -49,6 +49,7 @@ import {
   addIpVariables,
   assignableRoles,
   availableRoles,
+  mayManageAdmin,
   clampPage,
   createAdminVariables,
   deactivateVariables,
@@ -95,6 +96,7 @@ function SupportAdminsPageContent() {
   const onlineIds = usePresenceStore((state) => state.onlineAdminIds)
   const { formatDate, formatTime, formatDateTime } = useFormatDate()
   const permissions = useAuthStore((state) => state.permissions) || []
+  const callerRoleNames = useAuthStore((state) => state.roles) || []
   const currentUserId = useAuthStore((state) => state.user?.id)
   const hasRolesRead = hasPermissionWithNested(permissions, 'security.support-admins', 'view')
   const hasRolesAssign = hasPermissionWithNested(permissions, 'security.roles', 'assign')
@@ -189,8 +191,13 @@ function SupportAdminsPageContent() {
   const delegates =
     hasPermissionWithNested(permissions, 'security.support-admins', 'create') ||
     hasPermissionWithNested(permissions, 'security.support-admins', 'update')
-  const creatableRoles = assignableRoles(allRoles, { delegation: true, callerPermissions: permissions })
-  const unassignedRoles = assignableRoles(availableRoles(allRoles, assignedRoles), { delegation: delegates, callerPermissions: permissions })
+  // The Whitelabel Admin role is offered to a Super Admin and to a Whitelabel Admin holding it (owner 2026-12-18).
+  const creatableRoles = assignableRoles(allRoles, { delegation: true, callerPermissions: permissions, callerRoleNames })
+  const unassignedRoles = assignableRoles(availableRoles(allRoles, assignedRoles), {
+    delegation: delegates,
+    callerPermissions: permissions,
+    callerRoleNames,
+  })
   const exportColumns = useMemo(() => supportAdminExportColumns((value) => formatDate(value)), [formatDate])
   const { exporting, handleExport } = useTableExport({
     data: filtered,
@@ -340,6 +347,7 @@ function SupportAdminsPageContent() {
           onPageChange={setPage}
           onPageSizeChange={(next) => { setPageSize(next); setPage(1) }}
           actions={actions}
+          restricted={(admin) => !mayManageAdmin(admin, permissions)}
         />
       </div>
 

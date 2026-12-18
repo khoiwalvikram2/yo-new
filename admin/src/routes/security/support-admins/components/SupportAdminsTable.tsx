@@ -72,6 +72,11 @@ export interface SupportAdminsTableProps {
   onPageChange: (page: number) => void
   onPageSizeChange: (pageSize: number) => void
   actions: SupportAdminActions
+  /**
+   * A row the caller may only look at (owner 2026-12-18: a Whitelabel Admin, for anyone but a Super Admin): no gear,
+   * and View All Activity is the whole menu. Absent, every row has every action.
+   */
+  restricted?: (admin: AdminUser) => boolean
 }
 
 /** The support admins card: the legacy six columns, the row gear and menu, search, export and the pager. */
@@ -93,6 +98,7 @@ export function SupportAdminsTable({
   onPageChange,
   onPageSizeChange,
   actions,
+  restricted,
 }: SupportAdminsTableProps) {
   const columns: DataTableColumn<AdminUser>[] = [
     {
@@ -227,16 +233,39 @@ export function SupportAdminsTable({
               }
             : false
         }
-        rowActions={(admin) => ({ primary: <RowActions admin={admin} actions={actions} /> })}
+        rowActions={(admin) => ({
+          primary: <RowActions admin={admin} actions={actions} viewOnly={restricted?.(admin) === true} />,
+        })}
       />
     </Card>
   )
 }
 
 /** The legacy gear (Manage Roles) and the More Actions menu, in the legacy order with its dividers. */
-function RowActions({ admin, actions }: { admin: AdminUser; actions: SupportAdminActions }) {
+function RowActions({ admin, actions, viewOnly }: { admin: AdminUser; actions: SupportAdminActions; viewOnly: boolean }) {
   const active = isActiveAdmin(admin)
   const icon = (Glyph: typeof IconHistory) => <Glyph size={MENU_ICON} stroke={strokeFor(MENU_ICON)} />
+
+  if (viewOnly) {
+    return (
+      <span className={styles.rowActions}>
+        <Menu
+          trigger={
+            <IconButton
+              size="sm"
+              label={`More actions for ${admin.name}`}
+              icon={<IconDots size={ROW_ICON} stroke={strokeFor(ROW_ICON)} />}
+              onClick={actions.onTrigger}
+            />
+          }
+        >
+          <MenuItem icon={icon(IconHistory)} onSelect={() => actions.onOpenAudit(admin)}>
+            View All Activity
+          </MenuItem>
+        </Menu>
+      </span>
+    )
+  }
 
   return (
     <span className={styles.rowActions}>

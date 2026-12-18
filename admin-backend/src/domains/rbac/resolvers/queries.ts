@@ -2,6 +2,8 @@ import { listRoles, getRoleById, listAllPermissions, getAdminRoles, aggregatePer
 import { listIpAllowlist } from '@/repos/adminSecurityRepo.js'
 import { hasPermission } from '@/domains/common/auth.js'
 import { getEffectiveTenantForDirector } from '@src/domains/common/directorModeUtils.js'
+import { isWhitelabelAdminRole } from '@src/domains/common/roleNames.js'
+import { listedAsSupportAdmin } from '@/domains/rbac/services/rbacService.js'
 
 // Helper function to get the correct tenant for Whitelabel Admin and Super Admin
 // SECURITY: Ensures Whitelabel Admin can only access their own tenant's data
@@ -57,6 +59,7 @@ export const rbacQueryResolvers = {
       tenant: r.tenant,
       permissions: aggregatePermissionPairs(r.permissions),
       updatedAt: r.updatedAt,
+      isWhitelabelAdmin: isWhitelabelAdminRole(r),
     }))
   },
   
@@ -74,6 +77,7 @@ export const rbacQueryResolvers = {
       tenant: role.tenant,
       permissions: aggregatePermissionPairs(role.permissions),
       updatedAt: role.updatedAt,
+      isWhitelabelAdmin: isWhitelabelAdminRole(role),
     }
   },
   
@@ -100,6 +104,7 @@ export const rbacQueryResolvers = {
       tenant: r.tenant,
       permissions: aggregatePermissionPairs(r.permissions),
       updatedAt: r.updatedAt,
+      isWhitelabelAdmin: isWhitelabelAdminRole(r),
     }))
   },
   
@@ -119,23 +124,9 @@ export const rbacQueryResolvers = {
     
     const adminUsers = await listAdminUsers(tenant)
     
-    // Filter to only return Support Admins - exclude privileged admin roles
-    const privilegedRoles = ['Whitelabel Admin', 'Super Admin', 'whitelabel_admin', 'super_admin']
-    const filteredAdmins = adminUsers.filter(au => {
-      // Check if user has any privileged role
-      const hasPrivilegedRole = au.roles.some(r => {
-        const roleName = r.name || ''
-        const roleLower = roleName.toLowerCase()
-        return (
-          privilegedRoles.includes(roleName) ||
-          privilegedRoles.includes(roleLower) ||
-          roleLower.includes('whitelabel') ||
-          (roleLower.includes('super') && roleLower.includes('admin'))
-        )
-      })
-      // Only include users who do NOT have privileged roles
-      return !hasPrivilegedRole
-    })
+    // Every admin holding a role, a Super Admin excepted. Whitelabel Admins are listed (owner 2026-12-18: one may be
+    // created here), and only a Super Admin may deactivate or remove one (userTarget, ensureNoPrivilegeEscalation).
+    const filteredAdmins = adminUsers.filter(au => listedAsSupportAdmin(au.roles))
     
     return filteredAdmins.map(au => ({
       id: String(au.id),
@@ -149,6 +140,7 @@ export const rbacQueryResolvers = {
         tenant: r.tenant,
         permissions: aggregatePermissionPairs(r.permissions),
         updatedAt: r.updatedAt,
+        isWhitelabelAdmin: isWhitelabelAdminRole(r),
       })),
     }))
   },

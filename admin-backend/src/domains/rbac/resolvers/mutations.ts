@@ -510,7 +510,8 @@ export const rbacMutationResolvers = {
       const { name, email, password, phone, roleIds } = parsed.data.input
       
       // Delegated support-admin roles: WL admin need not have every permission in Finance Manager, etc.
-      // Privileged platform roles remain blocked (see ensureNoPrivilegeEscalation).
+      // Privileged platform roles remain blocked, except the Whitelabel Admin role for a Super Admin or a
+      // Whitelabel Admin holding it (owner 2026-12-18; see ensureNoPrivilegeEscalation).
       if (userId) {
         for (const roleIdStr of roleIds) {
           const roleId = Number(roleIdStr)
@@ -615,6 +616,8 @@ export const rbacMutationResolvers = {
         for (const role of targetRoles) {
           await ensureNoPrivilegeEscalation(actorId, tenant, role.id, {
             allowSupportAdminDelegation: true,
+            // A holder of the Whitelabel Admin role is removed by a Super Admin only (owner 2026-12-18).
+            purpose: 'remove',
           })
         }
       }

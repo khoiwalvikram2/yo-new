@@ -19,6 +19,8 @@
  *          staff are not players, and the player screens are not how staff accounts are managed;
  *        - an account action ('account' scope: status, password-reset flag, force logout, IP allowlist, which the
  *          Support Admins screen uses) -> only a caller holding `security.support-admins:update`, never an agent;
+ *        - and a holder of the whitelabel's administrator role -> the platform Super Admin only (owner 2026-12-18:
+ *          a Whitelabel Admin may create another, but only a Super Admin deactivates or removes one);
  *   6. an agent caller                          -> only the players of its own subtree (and their referrals)
  *
  * decideUserTarget is the rule and touches nothing; assertCanActOnUser reads the target and applies it.
@@ -26,7 +28,7 @@
 import { hasPermission } from '@src/domains/common/auth.js'
 import { getEffectiveTenantForDirector } from '@src/domains/common/directorModeUtils.js'
 import { isPlatformAdmin } from '@src/domains/common/platformAdmin.js'
-import { isSuperAdminRoleName } from '@src/domains/common/roleNames.js'
+import { isSuperAdminRoleName, isWhitelabelAdminRole } from '@src/domains/common/roleNames.js'
 
 /** 'player': the action only makes sense on a player. 'account': it is also how staff accounts are managed. */
 export type UserTargetScope = 'player' | 'account'
@@ -49,9 +51,11 @@ export type TargetAccount = {
   platformAccount: boolean
   /** For an agent caller: one of the players of its subtree. */
   inCallerDownline: boolean
+  /** Holds its tenant's administrator role (isWhitelabelAdminRole): acted on by the platform Super Admin only. */
+  whitelabelAdmin?: boolean
 }
 
-export type TargetRefusal = 'not_found' | 'other_tenant' | 'platform_admin' | 'staff_account' | 'not_own_player'
+export type TargetRefusal = 'not_found' | 'other_tenant' | 'platform_admin' | 'staff_account' | 'whitelabel_admin' | 'not_own_player'
 export type TargetDecision = { ok: true } | { ok: false; reason: TargetRefusal }
 
 export function decideUserTarget(caller: TargetCaller, target: TargetAccount | null, scope: UserTargetScope): TargetDecision {
@@ -62,6 +66,7 @@ export function decideUserTarget(caller: TargetCaller, target: TargetAccount | n
   if (target.roles.length > 0) {
     if (caller.kind === 'agent' || scope === 'player' || !caller.mayManageStaff) return { ok: false, reason: 'staff_account' }
   }
+  if (target.whitelabelAdmin) return { ok: false, reason: 'whitelabel_admin' }
   if (caller.kind === 'agent' && !target.inCallerDownline) return { ok: false, reason: 'not_own_player' }
   return { ok: true }
 }
@@ -91,7 +96,7 @@ export class UserTargetReader {
     if (!row) return null
     const tenant = normalTenant(row.tenant)
     const held = await db
-      .select({ name: roles.name })
+      .select({ name: roles.name, isWhitelabelAdmin: roles.isWhitelabelAdmin })
       .from(userRoles)
       .innerJoin(roles, eq(roles.id, userRoles.roleId))
       .where(and(eq(userRoles.userId, userId), eq(userRoles.tenant, tenant), eq(roles.tenant, tenant)))
@@ -104,7 +109,8 @@ export class UserTargetReader {
         platformAccount = (await getUserPermissions(userId, 'default')).some((p) => p.domain === 'all' && p.action === '*')
       }
     }
-    return { tenant, roles: roleNames, platformAccount }
+    const whitelabelAdmin = held.some((r) => isWhitelabelAdminRole({ name: String(r.name), isWhitelabelAdmin: r.isWhitelabelAdmin }))
+    return { tenant, roles: roleNames, platformAccount, whitelabelAdmin }
   }
 }
 
@@ -133,5 +139,6 @@ export async function assertCanActOnUser(ctx: any, userId: number, action: strin
   if (decision.ok) return
   // Another tenant's account is answered exactly like one that does not exist.
   if (decision.reason === 'not_found' || decision.reason === 'other_tenant') throw new Error('User not found')
+  if (decision.reason === 'whitelabel_admin') throw new Error(`Forbidden: only a Super Admin can ${action} a Whitelabel Admin`)
   throw new Error(`Forbidden: insufficient permissions to ${action} this user`)
 }

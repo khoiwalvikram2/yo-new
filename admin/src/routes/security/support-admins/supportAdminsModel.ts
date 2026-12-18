@@ -210,8 +210,9 @@ export function permissionCountLabel(role: Role): string {
 }
 
 /**
- * A role named as a platform or whitelabel administrator: the server never hands one out, nor revokes one, on this
- * page (admin-backend rbacService.isPrivilegedAdminRoleName and revokeRoleFromAdmin read the name the same way).
+ * A role named as a platform or whitelabel administrator: the server never revokes one on this page, and hands one
+ * out only when it is the Whitelabel Admin role (assignableRoles) (admin-backend rbacService.isPrivilegedAdminRoleName
+ * and revokeRoleFromAdmin read the name the same way).
  */
 export function isPrivilegedRoleName(name: string): boolean {
   const lower = (name || '').toLowerCase()
@@ -223,18 +224,53 @@ function governsPermissions(domain: string): boolean {
   return domain === 'all' || domain === 'roles' || domain === 'security' || domain.startsWith('security.')
 }
 
+/** The whitelabel's administrator role, as the server marks it (Role.isWhitelabelAdmin: flagged, or so named). */
+export function isWhitelabelAdminRole(role: Pick<Role, 'isWhitelabelAdmin'>): boolean {
+  return role.isWhitelabelAdmin === true
+}
+
+/** An admin holding the Whitelabel Admin role. */
+export function holdsWhitelabelAdminRole(admin: Pick<AdminUser, 'roles'>): boolean {
+  return admin.roles.some(isWhitelabelAdminRole)
+}
+
+/** The platform Super Admin: all:*. */
+function isSuperAdminCaller(callerPermissions: readonly Permission[]): boolean {
+  return hasPermissionWithNested(callerPermissions as Permission[], 'all', '*')
+}
+
+/**
+ * Whether the caller may deactivate, log out, reset, change the roles of or delete this admin. Owner 2026-12-18: a
+ * Whitelabel Admin is acted on by a Super Admin only (the server refuses anyone else: userTarget, rbacService); the
+ * caller may still view its activity.
+ */
+export function mayManageAdmin(admin: Pick<AdminUser, 'roles'>, callerPermissions: readonly Permission[]): boolean {
+  return !holdsWhitelabelAdminRole(admin) || isSuperAdminCaller(callerPermissions)
+}
+
 /**
  * The roles this page may hand out (owner 2026-12-17: an option the caller may not use is not shown). The server's
- * rule (rbacService.ensureNoPrivilegeEscalation) is the one copied here. Delegating (creating a support admin, or a
- * caller holding support-admins create or update): no administrator role and none over the permission system, a
- * Super Admin included. Otherwise: only a role every permission of which the caller holds, flat grants counted.
+ * rule (rbacService.ensureNoPrivilegeEscalation, delegatedRoleRefusal) is the one copied here. Delegating (creating a
+ * support admin, or a caller holding support-admins create or update): no administrator role and none over the
+ * permission system, except the Whitelabel Admin role for a Super Admin or a caller holding that role (owner
+ * 2026-12-18); never the Super Admin role. Otherwise: only a role every permission of which the caller holds, flat
+ * grants counted.
  */
 export function assignableRoles(
   roles: readonly Role[],
-  { delegation, callerPermissions }: { delegation: boolean; callerPermissions: readonly Permission[] },
+  {
+    delegation,
+    callerPermissions,
+    callerRoleNames = [],
+  }: { delegation: boolean; callerPermissions: readonly Permission[]; callerRoleNames?: readonly string[] },
 ): Role[] {
   if (delegation) {
-    return roles.filter((role) => !isPrivilegedRoleName(role.name) && !role.permissions.some((p) => governsPermissions(p.domain)))
+    const superAdmin = isSuperAdminCaller(callerPermissions)
+    return roles.filter((role) =>
+      isWhitelabelAdminRole(role)
+        ? superAdmin || callerRoleNames.includes(role.name)
+        : !isPrivilegedRoleName(role.name) && !role.permissions.some((p) => governsPermissions(p.domain)),
+    )
   }
   const held = callerPermissions as Permission[]
   return roles.filter((role) =>

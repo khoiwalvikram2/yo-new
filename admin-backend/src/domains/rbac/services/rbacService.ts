@@ -1,9 +1,10 @@
-import { isSuperAdminRoleName } from '@src/domains/common/roleNames.js'
+import { isSuperAdminRoleName, isWhitelabelAdminRole } from '@src/domains/common/roleNames.js'
 import { hasPermission as callerHasPermission } from '@src/domains/common/auth.js'
 import {
   getUserPermissions,
   getRolePermissions,
   getRoleById,
+  getAdminRoles,
   aggregatePermissionPairs,
   type PermissionPair,
 } from '@/repos/rbac/rbacRepo.js'
@@ -27,6 +28,64 @@ export type EnsureNoPrivilegeEscalationOptions = {
    * Still blocks privileged platform roles. Call only after verifying `security.support-admins:create|update`.
    */
   allowSupportAdminDelegation?: boolean
+  /**
+   * Delegation only. 'grant' (default): the role is being handed out. 'remove': its holder is being deleted, and a
+   * holder of the Whitelabel Admin role is removed by a Super Admin only.
+   */
+  purpose?: DelegationPurpose
+}
+
+export type DelegationPurpose = 'grant' | 'remove'
+
+/** What the actor is, for the Whitelabel Admin role: a Super Admin, and whether they hold that very role. */
+export type DelegationActor = { superAdmin: boolean; holdsRole: boolean }
+
+/**
+ * Why a role may not be handed out (or its holder removed) on the Support Admins screen, or null when it may.
+ *
+ * Owner 2026-12-18: the whitelabel's administrator role is given by a Super Admin, or by a Whitelabel Admin holding
+ * that very role (an equal, never more); a holder of it is removed by a Super Admin only. The Super Admin role and
+ * any other administrator-named role are never handed out here, and every other role carries nothing over the
+ * permission system itself (all:*, roles, security.*) — see ensureNoPrivilegeEscalation.
+ */
+export function delegatedRoleRefusal(
+  role: { name: string; isWhitelabelAdmin?: boolean | null; permissions: readonly PermissionPair[] },
+  actor: DelegationActor,
+  purpose: DelegationPurpose = 'grant'
+): string | null {
+  if (isWhitelabelAdminRole(role)) {
+    if (purpose === 'remove') return actor.superAdmin ? null : 'Only a Super Admin can remove a Whitelabel Admin.'
+    return actor.superAdmin || actor.holdsRole
+      ? null
+      : 'Only a Super Admin or a Whitelabel Admin can give the Whitelabel Admin role.'
+  }
+  if (isPrivilegedAdminRoleName(role.name)) {
+    return 'Cannot assign privileged platform roles (e.g. Whitelabel Admin, Super Admin) in this flow.'
+  }
+  for (const { domain, action } of role.permissions) {
+    if (domain === 'all') return 'Cannot delegate a role holding "all:*".'
+    if (domain === 'security' || domain.startsWith('security.') || domain === 'roles') {
+      return (
+        `Cannot delegate a role holding "${domain}:${action}": delegated roles may not ` +
+        'carry permissions over the permission system itself.'
+      )
+    }
+  }
+  return null
+}
+
+/** Whether an admin is listed on the Support Admins screen: everyone holding a role, a Super Admin excepted. */
+export function listedAsSupportAdmin(roles: readonly { name: string }[]): boolean {
+  return !roles.some((r) => isSuperAdminRoleName(r.name))
+}
+
+/** Read only for the Whitelabel Admin role: all:* here or on the platform, and whether the actor holds the role. */
+async function delegationActor(actorUserId: number, tenant: string, roleId: number): Promise<DelegationActor> {
+  const allStar = (perms: PermissionPair[]) => perms.some((p) => p.domain === 'all' && p.action === '*')
+  let superAdmin = allStar(await getUserPermissions(actorUserId, tenant))
+  if (!superAdmin && tenant !== 'default') superAdmin = allStar(await getUserPermissions(actorUserId, 'default'))
+  const holdsRole = (await getAdminRoles(actorUserId, tenant)).some((r) => r.id === roleId)
+  return { superAdmin, holdsRole }
 }
 
 /**
@@ -148,11 +207,6 @@ export async function ensureNoPrivilegeEscalation(
     if (!role) {
       throw new Error('Role not found')
     }
-    if (isPrivilegedAdminRoleName(role.name)) {
-      throw new Error(
-        'Cannot assign privileged platform roles (e.g. Whitelabel Admin, Super Admin) in this flow.'
-      )
-    }
     // Delegation deliberately skips the subset check, so a whitelabel admin can
     // hand out a template role such as Finance Manager without holding every
     // permission in it. Two things make that wider than intended:
@@ -169,18 +223,14 @@ export async function ensureNoPrivilegeEscalation(
     // itself. Granting `all:*`, or anything under `security.*` — roles, support
     // admins, the IP allowlist — is how a delegated grant becomes a route back
     // to granting anything at all.
-    const contents = await getRolePermissions(targetRoleId, tenant)
-    for (const { domain, action } of contents) {
-      if (domain === 'all') {
-        throw new Error('Cannot delegate a role holding "all:*".')
-      }
-      if (domain === 'security' || domain.startsWith('security.') || domain === 'roles') {
-        throw new Error(
-          `Cannot delegate a role holding "${domain}:${action}": delegated roles may not ` +
-            'carry permissions over the permission system itself.'
-        )
-      }
-    }
+    //
+    // The one exception is the whitelabel's administrator role, which holds roles:* by design: a Super Admin, or a
+    // Whitelabel Admin holding that very role, may hand it out (owner 2026-12-18). delegatedRoleRefusal decides.
+    const actor = isWhitelabelAdminRole(role)
+      ? await delegationActor(actorUserId, tenant, role.id)
+      : { superAdmin: false, holdsRole: false }
+    const refusal = delegatedRoleRefusal(role, actor, options.purpose ?? 'grant')
+    if (refusal) throw new Error(refusal)
     return
   }
 
