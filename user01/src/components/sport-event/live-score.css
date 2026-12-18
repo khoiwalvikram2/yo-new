@@ -1,82 +1,254 @@
 /*
- * Live score card (owner 2026-12-17, asiasport247): user01's own look, not gw's. Stacked team rows with the score on
- * the right (the batting side on a gold wash), run-rate cells, this over as tiles, batters and bowler as a list.
- * Tokens only, so light and dark both work; every radius is the site's --ui-radius, round marks set their own.
+ * Live score card (owner 2026-12-17, asiasport247; new look 2026-12-18): user01's own look, not gw's. Canvas design C
+ * ("Turf ring"), each sport on its own ground: cricket on a floodlit stadium, football on a pitch with a match-clock
+ * board, tennis on a blue hard court. The grounds are dark art in light and dark mode alike; the accent is the site's
+ * gold on dark chrome (--mb-chrome-red), so a tenant's colours still lead. Every radius is the site's --ui-radius, so
+ * each shape here sets its own; round marks set 50% or 999px.
  */
 .ls-card { display: grid; gap: 10px; padding: 12px; color: var(--mb-ink); background: var(--mb-panel); border: 1px solid var(--mb-line); font-variant-numeric: tabular-nums; }
 
-.ls-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 22px; }
 .ls-live { display: inline-flex; align-items: center; gap: 6px; color: var(--mb-live); font-size: 11px; font-weight: 700; letter-spacing: .08em; line-height: 1; text-transform: uppercase; }
 .ls-live::before { content: ""; width: 7px; height: 7px; --ui-radius: 50%; background: var(--mb-live); animation: ls-pulse 1.6s ease-in-out infinite; }
-.ls-head-meta { color: var(--mb-muted); font-size: 12px; font-weight: 600; }
-.ls-clock { padding: 3px 8px; color: var(--mb-ink); background: var(--mb-fill); font-size: 12px; font-weight: 700; }
-.ls-last { padding: 3px 8px; color: var(--mb-muted); background: var(--mb-fill); font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
-
-/* What a ball was: four green, six gold, wicket red, extra amber. */
-.ls-last[data-kind="four"], .ls-ball[data-kind="four"] { color: var(--mb-green-ink); background: var(--mb-green-bg); }
-.ls-last[data-kind="six"], .ls-ball[data-kind="six"] { color: var(--mb-on-red); background: var(--mb-red); }
-.ls-last[data-kind="wicket"], .ls-ball[data-kind="wicket"] { color: var(--mb-red-ink); background: var(--mb-red-bg); }
-.ls-last[data-kind="extra"], .ls-ball[data-kind="extra"] { color: var(--mb-amber-ink); background: var(--mb-amber-bg); }
-
-.ls-teams { display: grid; gap: 2px; }
-.ls-team { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: baseline; gap: 8px; padding: 8px 10px; background: var(--mb-panel-2); }
-.ls-team[data-batting="true"] { background: var(--mb-brand-wash); }
-.ls-team[data-batting="true"]::before { content: ""; position: absolute; top: 6px; bottom: 6px; left: 0; width: 3px; background: var(--mb-red); }
-.ls-team-name { overflow: hidden; font-size: 14px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
-.ls-team-overs { color: var(--mb-muted); font-size: 12px; }
-.ls-team-score { font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
-.ls-team-wait { grid-column: 2 / -1; color: var(--mb-muted); font-size: 12px; }
-
-.ls-status { margin: 0; color: var(--mb-link); font-size: 13px; font-weight: 600; }
-
-.ls-stats { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 6px; margin: 0; }
-.ls-stat { display: grid; gap: 2px; padding: 6px 8px; text-align: center; background: var(--mb-soft); }
-.ls-stat dt { color: var(--mb-muted); font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
-.ls-stat dd { margin: 0; font-size: 15px; font-weight: 700; }
-
-.ls-over { display: flex; align-items: center; gap: 8px; }
-.ls-over-label { color: var(--mb-muted); font-size: 12px; font-weight: 600; white-space: nowrap; }
-.ls-balls { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.ls-ball { display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 4px; color: var(--mb-ink); background: var(--mb-fill); font-size: 12px; font-weight: 700; }
-.ls-ball[data-kind="dot"] { color: var(--mb-muted); }
-.ls-ball[data-kind="next"] { background: transparent; border: 1px dashed var(--mb-line-2); }
-.ls-over-runs { margin-left: auto; color: var(--mb-muted); font-size: 12px; white-space: nowrap; }
-
-.ls-list { display: grid; }
-.ls-list-head, .ls-player { display: grid; grid-template-columns: minmax(0, 1fr) 62px 44px 48px; align-items: center; gap: 6px; }
-.ls-list-head { padding: 0 2px 4px; color: var(--mb-muted); border-bottom: 1px solid var(--mb-line); font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
-.ls-list-head span:not(:first-child), .ls-player span:not(:first-child) { text-align: right; }
-.ls-player { padding: 6px 2px; border-bottom: 1px solid var(--mb-line); font-size: 13px; }
-.ls-player:last-child { border-bottom: 0; }
-.ls-player-name { overflow: hidden; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
-.ls-player[data-strike="true"] .ls-player-name::after { content: " *"; color: var(--mb-link); }
-.ls-player-main { font-weight: 700; }
-.ls-player-sub { color: var(--mb-muted); }
-
-.ls-notes { display: grid; gap: 4px; margin: 0; font-size: 12px; }
-.ls-notes div { display: flex; justify-content: space-between; gap: 12px; }
-.ls-notes dt { color: var(--mb-muted); }
-.ls-notes dd { margin: 0; font-weight: 600; text-align: right; }
-
-/* Tennis: serve mark, name, games per set, points. */
-.ls-tennis-head, .ls-team.is-tennis { grid-template-columns: 8px minmax(0, 1fr) auto 38px; align-items: center; }
-.ls-tennis-head { display: grid; gap: 8px; padding: 0 10px; }
-.ls-tennis-head > span:first-child { grid-column: 1 / 3; }
-.ls-sets { display: flex; gap: 4px; }
-.ls-set, .ls-set-label { min-width: 20px; text-align: center; }
-.ls-set-label { color: var(--mb-muted); font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
-.ls-set { color: var(--mb-muted); font-size: 15px; font-weight: 600; }
-.ls-set[data-won="true"] { color: var(--mb-ink); font-weight: 700; }
-.ls-serve { width: 7px; height: 7px; --ui-radius: 50%; }
-.ls-team[data-serving="true"] .ls-serve { background: var(--mb-green); }
-.ls-points { padding: 3px 0; color: var(--mb-on-red); background: var(--mb-red); font-size: 13px; font-weight: 700; text-align: center; }
-
-/* Football: two teams, goals on the right. */
-.ls-team.is-football { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
-.ls-goals { font-size: 22px; font-weight: 700; }
 
 .ls-empty { margin: 0; padding: 28px 12px; color: var(--mb-muted); font-size: 12px; text-align: center; }
 .ls-skeleton { display: block; height: 44px; background: var(--mb-fill); animation: ls-pulse 1.4s ease-in-out infinite; }
 
+/* ---------------------------------------------------------------- shared: the dark ground cards */
+.ls-sport {
+  --ls-accent: var(--mb-chrome-red);
+  --ls-on-accent: var(--mb-chrome-deep);
+  --ls-cond: "Barlow Condensed", var(--mb-font);
+  --ls-soft: #B9CDBF;
+  position: relative;
+  display: block;
+  overflow: hidden;
+  padding: 0;
+  color: #F3F7F4;
+  background: #0B1B15;
+  border: 0;
+  container-type: inline-size;
+}
+.ls-art { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
+.ls-sport .ls-meta { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 10px; font-weight: 800; letter-spacing: .1em; line-height: 1; text-transform: uppercase; white-space: nowrap; }
+.ls-sport .ls-live { color: #FCA5A5; font-size: 10px; font-weight: 800; letter-spacing: .1em; }
+.ls-sport .ls-live::before { background: #EF4444; }
+.ls-sport .ls-meta-note { color: var(--ls-soft); letter-spacing: .06em; }
+.ls-glass { --ui-radius: 4px; padding: 4px 8px; background: rgba(4, 16, 9, .6); }
+
+/* ---------------------------------------------------------------- cricket: the stadium */
+.ls-c-body { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 9px; padding: 12px 14px 14px; }
+.ls-c-top { display: grid; grid-template-columns: minmax(0, 1fr) 84px; align-items: center; gap: 12px; }
+.ls-sides { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+
+.ls-side { display: flex; align-items: baseline; gap: 8px; min-width: 0; color: var(--ls-soft); white-space: nowrap; }
+.ls-side[data-batting="true"] { color: #F3F7F4; }
+.ls-side-mark { position: relative; flex: none; align-self: center; width: 7px; height: 10px; }
+.ls-side[data-batting="true"] .ls-side-mark { background: var(--ls-accent); clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.ls-side-code { flex: none; width: 40px; font-size: 14px; font-weight: 700; letter-spacing: .04em; }
+.ls-side[data-batting="true"] .ls-side-code { font-weight: 800; }
+.ls-side-prev { font-size: 12px; }
+.ls-side-score { font-family: var(--ls-cond); font-size: 20px; font-weight: 700; line-height: 1; }
+.ls-side[data-batting="true"] .ls-side-score { font-size: 28px; font-weight: 800; }
+.ls-side-overs, .ls-side-wait { overflow: hidden; font-size: 12px; text-overflow: ellipsis; }
+
+.ls-ring { display: block; width: 84px; height: 84px; overflow: visible; }
+.ls-ring-track { fill: rgba(4, 20, 14, .45); stroke: rgba(255, 255, 255, .16); stroke-width: 7; }
+.ls-ring-fill { fill: none; stroke: var(--ls-accent); stroke-width: 7; stroke-linecap: round; transition: stroke-dasharray .6s ease; }
+.ls-ring-top { fill: #F3F7F4; font-family: var(--ls-cond); font-size: 28px; font-weight: 800; }
+.ls-ring-bottom { fill: var(--ls-soft); font-family: var(--mb-font); font-size: 9px; font-weight: 700; letter-spacing: .5px; }
+
+/* This over, drawn on the pitch: a creased strip with the balls on it. */
+.ls-pitch {
+  --ui-radius: 4px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 4px 10px;
+  background: linear-gradient(180deg, rgba(214, 190, 130, .30), rgba(214, 190, 130, .20));
+  box-shadow: inset 0 0 0 1px rgba(214, 190, 130, .35);
+  box-sizing: border-box;
+}
+.ls-pitch::before, .ls-pitch::after { content: ""; position: absolute; top: 4px; bottom: 4px; width: 2px; background: rgba(255, 255, 255, .55); }
+.ls-pitch::before { left: 46px; }
+.ls-pitch::after { right: 12px; }
+.ls-pitch-label { flex: none; width: 34px; font-family: var(--ls-cond); font-size: 13px; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; white-space: nowrap; }
+.ls-balls { position: relative; display: flex; flex: 1 1 auto; flex-wrap: wrap; justify-content: space-around; gap: 4px; padding: 0 10px 0 6px; }
+.ls-ball {
+  --ui-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  color: #0E3A2B;
+  background: #F3F7F4;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+}
+.ls-ball[data-kind="dot"] { color: var(--ls-soft); background: #0B2A1F; }
+.ls-ball[data-kind="four"] { color: #FFFFFF; background: #2563EB; box-shadow: 0 0 0 2px rgba(255, 255, 255, .85); }
+.ls-ball[data-kind="six"] { color: #FFFFFF; background: #047857; box-shadow: 0 0 0 2px rgba(255, 255, 255, .85); }
+.ls-ball[data-kind="wicket"] { color: #FFFFFF; background: #DC2626; box-shadow: 0 0 0 2px rgba(255, 255, 255, .85); }
+.ls-ball[data-kind="extra"] { color: #F3F7F4; background: rgba(4, 20, 14, .55); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .45); font-size: 11px; }
+.ls-ball[data-kind="next"] { background: transparent; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .45); }
+
+.ls-chips { display: flex; gap: 6px; margin: 0; }
+.ls-chip { --ui-radius: 4px; display: flex; flex: 1 1 0; justify-content: center; gap: 4px; min-width: 0; padding: 4px 2px; background: rgba(255, 255, 255, .09); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .10); font-size: 11px; font-weight: 700; white-space: nowrap; }
+.ls-chip dt { color: var(--ls-soft); }
+.ls-chip dd { margin: 0; overflow: hidden; text-overflow: ellipsis; }
+.ls-chip[data-accent="true"] { box-shadow: inset 0 0 0 1px var(--ls-accent); }
+.ls-chip[data-accent="true"] dd { color: var(--ls-accent); }
+
+.ls-tabs { display: flex; gap: 6px; }
+.ls-tab {
+  --ui-radius: 999px;
+  flex: 1 1 0;
+  height: 30px;
+  padding: 0 6px;
+  color: #DCE8E0;
+  background: rgba(255, 255, 255, .08);
+  border: 0;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.ls-tab:hover { background: rgba(255, 255, 255, .14); }
+.ls-tab[aria-selected="true"] { color: #0E3A2B; background: #F3F7F4; box-shadow: none; }
+.ls-tab:focus-visible { outline: 2px solid var(--ls-accent); outline-offset: 2px; }
+
+/* Batters, bowlers or notes: two cards side by side; the panel keeps its height when the tab changes. */
+.ls-panel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 6px; min-height: 76px; }
+.ls-panel[data-tabs="1"] { min-height: 0; }
+.ls-p { --ui-radius: 6px; display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 8px 10px; background: rgba(4, 20, 14, .55); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); }
+.ls-p[data-active="true"] { box-shadow: inset 0 0 0 1px var(--ls-accent); }
+.ls-p-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; font-size: 12px; font-weight: 700; }
+.ls-p-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ls-p-tag { flex: none; color: var(--ls-accent); font-size: 9px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.ls-p-main { white-space: nowrap; }
+.ls-p-main b { font-family: var(--ls-cond); font-size: 26px; font-weight: 800; line-height: 1; }
+.ls-p-main small { color: var(--ls-soft); font-size: 12px; }
+.ls-p-sub { overflow: hidden; color: var(--ls-soft); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.ls-infos { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 0; }
+.ls-info { --ui-radius: 6px; display: flex; flex-direction: column; gap: 1px; min-width: 0; padding: 5px 10px; background: rgba(4, 20, 14, .55); }
+.ls-info dt { color: var(--ls-soft); font-size: 10px; font-weight: 700; }
+.ls-info dd { margin: 0; overflow: hidden; font-size: 13px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+
+/* A narrow card keeps the batter's name whole: the "On strike" word becomes a gold dot (still read out). */
+@container (max-width: 360px) {
+  .ls-p-tag:not(:empty) { width: 7px; height: 7px; overflow: hidden; --ui-radius: 50%; color: transparent; background: var(--ls-accent); font-size: 0; }
+}
+
+/* ---------------------------------------------------------------- football: the pitch and the clock board */
+.ls-f { background: #08180F; }
+.ls-f-field { position: relative; display: flex; flex-direction: column; gap: 6px; box-sizing: border-box; min-height: 166px; padding: 12px 16px; }
+.ls-f-top, .ls-f-main { position: relative; z-index: 1; }
+.ls-f-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ls-f .ls-meta-note { color: #DCE8E0; }
+.ls-f-ht { font-size: 11px; font-weight: 700; white-space: nowrap; }
+.ls-f-ht span { color: var(--ls-soft); }
+.ls-f-main { display: grid; flex: 1 1 auto; grid-template-columns: minmax(0, 1fr) minmax(104px, 128px) minmax(0, 1fr); align-items: center; gap: 4px; }
+.ls-f-team { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; }
+.ls-f-crest {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 48px;
+  color: #F3F7F4;
+  background: rgba(4, 16, 9, .7);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .5);
+  clip-path: polygon(50% 0, 100% 14%, 100% 58%, 50% 100%, 0 58%, 0 14%);
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: .04em;
+}
+.ls-f-crest[data-home="true"] { color: var(--ls-on-accent); background: var(--ls-accent); box-shadow: none; }
+.ls-f-name { --ui-radius: 4px; box-sizing: border-box; max-width: 100%; overflow: hidden; padding: 1px 6px; background: rgba(4, 16, 9, .55); font-size: 13px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.ls-f-goal { --ui-radius: 4px; display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; color: var(--ls-accent); background: rgba(4, 16, 9, .75); font-size: 9px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; animation: ls-goal .5s ease-out 3; }
+.ls-f-goal::before { content: ""; width: 8px; height: 8px; --ui-radius: 50%; background: #F3F7F4; box-shadow: inset 0 0 0 2px #111214; }
+.ls-f-score { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.ls-f-line { font-family: var(--ls-cond); font-size: 50px; font-weight: 800; line-height: 1; letter-spacing: .02em; text-shadow: 0 2px 12px rgba(0, 0, 0, .45); white-space: nowrap; }
+.ls-f-line-text { font-size: 28px; }
+.ls-f-dash { padding: 0 6px; color: var(--ls-soft); }
+.ls-f-clock { --ui-radius: 999px; display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; color: #111214; background: #F3F7F4; font-size: 13px; font-weight: 800; }
+.ls-f-clock::before { content: ""; width: 6px; height: 6px; --ui-radius: 50%; background: #16A34A; }
+
+/* A narrow card gives the team names the room: a smaller centre and score. */
+@container (max-width: 360px) {
+  .ls-f-main { grid-template-columns: minmax(0, 1fr) 92px minmax(0, 1fr); }
+  .ls-f-line { font-size: 42px; }
+  .ls-f-dash { padding: 0 3px; }
+}
+
+.ls-f-time {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 16px;
+  background: #08180F radial-gradient(rgba(255, 255, 255, .07) 1px, transparent 1.3px) 0 0 / 6px 6px;
+  border-top: 2px solid var(--ls-accent);
+}
+.ls-f-time-head { display: flex; justify-content: space-between; gap: 8px; color: var(--ls-soft); font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+.ls-f-time-left { color: var(--ls-accent); }
+.ls-f-track { --ui-radius: 3px; position: relative; height: 6px; margin: 4px 0; background: rgba(255, 255, 255, .14); }
+.ls-f-fill { --ui-radius: 3px; position: absolute; top: 0; bottom: 0; left: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--ls-accent) 50%, transparent), var(--ls-accent)); }
+.ls-f-half-mark { position: absolute; top: -3px; left: 50%; width: 2px; height: 12px; margin-left: -1px; background: #F3F7F4; }
+.ls-f-knob { --ui-radius: 50%; position: absolute; top: -4px; box-sizing: border-box; width: 14px; height: 14px; margin-left: -7px; background: #F3F7F4; border: 3px solid var(--ls-accent); }
+.ls-f-time-foot { display: grid; grid-template-columns: 1fr auto 1fr; color: var(--ls-soft); font-size: 10px; font-weight: 700; }
+.ls-f-time-foot span:last-child { text-align: right; }
+
+/* ---------------------------------------------------------------- tennis: the court (solid panels: the net must not show through) */
+.ls-t { --ls-soft: #C9D6EE; color: #F4F7FF; background: #2F6E5A; }
+.ls-t-body { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; }
+.ls-t .ls-glass { background: #0B1C45; }
+.ls-t .ls-meta-note { color: #DCE5F7; }
+.ls-t-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ls-t-sets { font-size: 11px; font-weight: 700; white-space: nowrap; }
+.ls-t-sets span { color: var(--ls-soft); }
+.ls-t-main { display: grid; grid-template-columns: minmax(0, 1fr) 94px; gap: 8px; }
+.ls-t-table { --ui-radius: 6px; display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 6px 10px; background: #0B1C45; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); }
+.ls-t-head, .ls-t-row { display: grid; grid-template-columns: 14px minmax(0, 1fr); grid-auto-columns: 26px; grid-auto-flow: column; align-items: center; gap: 4px; }
+.ls-t-head { color: var(--ls-soft); font-size: 9px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.ls-t-head .ls-t-set { text-align: center; }
+.ls-t-row { height: 26px; }
+.ls-t-serve { display: inline-flex; align-items: center; justify-content: center; }
+.ls-t-ball { display: block; flex: none; width: 11px; height: 11px; }
+.ls-t-name { overflow: hidden; color: #DCE5F7; font-size: 14px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.ls-t-row[data-serving="true"] .ls-t-name { color: #FFFFFF; }
+.ls-t-row .ls-t-set { --ui-radius: 4px; display: inline-flex; align-items: center; justify-content: center; height: 22px; color: #9FB3D9; font-family: var(--ls-cond); font-size: 17px; font-weight: 600; }
+.ls-t-row .ls-t-set[data-state="won"] { color: #FFFFFF; font-weight: 800; }
+.ls-t-row .ls-t-set[data-state="live"] { color: #FFFFFF; background: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 1.5px var(--ls-accent); font-weight: 800; }
+.ls-t-point { --ui-radius: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 4px; background: #091739; box-shadow: inset 0 0 0 1.5px var(--ls-accent); }
+.ls-t-point-label { color: var(--ls-soft); font-size: 9px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.ls-t-score { font-family: var(--ls-cond); font-size: 30px; font-weight: 800; line-height: 1; white-space: nowrap; }
+.ls-t-colon { padding: 0 3px; color: var(--ls-soft); }
+.ls-t-pts[data-ahead="true"] { color: var(--ls-accent); }
+.ls-t-codes { color: var(--ls-soft); font-size: 9px; font-weight: 700; letter-spacing: .06em; white-space: nowrap; }
+/* A narrow card with three sets keeps the names readable: tighter set cells and point tile. */
+@container (max-width: 360px) {
+  .ls-t-main { grid-template-columns: minmax(0, 1fr) 82px; }
+  .ls-t-table { padding: 6px 8px; }
+  .ls-t-head, .ls-t-row { grid-template-columns: 12px minmax(0, 1fr); grid-auto-columns: 22px; gap: 3px; }
+  .ls-t-name { font-size: 13px; }
+  .ls-t-score { font-size: 27px; }
+}
+.ls-t-moment { --ui-radius: 6px; display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 10px; background: #0B1C45; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); }
+.ls-t-moment .ls-t-ball { width: 14px; height: 14px; }
+.ls-t-moment-label { flex: none; color: var(--ls-accent); font-family: var(--ls-cond); font-size: 16px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.ls-t-moment-note { overflow: hidden; color: #DCE5F7; font-size: 11px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+
 @keyframes ls-pulse { 50% { opacity: .35; } }
-@media (prefers-reduced-motion: reduce) { .ls-live::before, .ls-skeleton { animation: none; } }
+@keyframes ls-goal { 50% { transform: scale(1.12); } }
+@media (prefers-reduced-motion: reduce) {
+  .ls-live::before, .ls-skeleton, .ls-f-goal { animation: none; }
+  .ls-ring-fill { transition: none; }
+}

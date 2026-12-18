@@ -297,3 +297,20 @@ export function ballKind(ball: string): BallKind {
   if (value === '' || value === '0' || value === '.') return 'dot'
   return 'run'
 }
+
+/** The chase line's runs and balls: "SL need 62 runs off 50 balls" → { runs: 62, balls: 50 }; balls null when the line gives none. */
+export function chaseNeed(text: string): { runs: number; balls: number | null } | null {
+  const runs = /\bneeds?\s+(\d+)/i.exec(text)?.[1]
+  if (runs === undefined) return null
+  const balls = /\b(?:off|in|from)\s+(\d+)\s+balls?\b/i.exec(text)?.[1]
+  return { runs: Number(runs), balls: balls === undefined ? null : Number(balls) }
+}
+
+/** Wickets in hand from an innings score: "107/2" → 8; null when the score has no wickets part. */
+export function wicketsLeft(score: string): number | null {
+  const fallen = /^\s*\d+\s*\/\s*(\d+)/.exec(score)?.[1]
+  return fallen === undefined ? null : Math.max(0, 10 - Number(fallen))
+}
+
+/** Runs in an innings score, for the chase ring: "107/2" → 107. */
+export const inningsRuns = (score: string): number | null => runsOf(score)

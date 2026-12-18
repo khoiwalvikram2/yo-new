@@ -47,3 +47,20 @@ export function goalFor(before: string, after: string): 0 | 1 | null {
   const scored = [now[0] > was[0], now[1] > was[1]]
   return scored[0] === scored[1] ? null : scored[0] ? 0 : 1
 }
+
+/** The match clock in minutes: "63'" → { minute: 63, added: 0 }, "45+2'" → { minute: 45, added: 2 }; null for "HT", "FT" or nothing. */
+export function matchClock(time: string): { minute: number; added: number } | null {
+  const clock = /^(\d{1,3})(?:\s*\+\s*(\d{1,2}))?\s*['’]?$/.exec(time.trim())
+  return clock ? { minute: Number(clock[1]), added: Number(clock[2] ?? 0) } : null
+}
+
+/** Which part of the match it is, for the card's top line; empty when the reply does not say. */
+export function matchHalf(score: FootballScore): string {
+  const time = score.time.trim().toUpperCase()
+  if (/^HT$|HALF/.test(time)) return 'Half time'
+  if (/^FT$|FULL|END|FINISH/.test(time)) return 'Full time'
+  const clock = matchClock(score.time)
+  if (!clock) return ''
+  if (clock.minute > 90) return 'Extra time'
+  return score.halfTime || clock.minute > 45 ? '2nd half' : '1st half'
+}

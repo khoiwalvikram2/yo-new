@@ -65,3 +65,34 @@ export function setWinner(score: TennisScore, index: number): 0 | 1 | null {
 
 /** "Felix Auger-Aliassime" → "Auger-Aliassime", for the narrow halves of the court. */
 export const surname = (name: string): string => name.trim().split(/\s+/).pop() ?? ''
+
+/** Sets each player has taken so far (the set in play counts for nobody). */
+export function setsWon(score: TennisScore): [number, number] {
+  const won: [number, number] = [0, 0]
+  score.setLabels.forEach((_, index) => {
+    const winner = setWinner(score, index)
+    if (winner !== null) won[winner] += 1
+  })
+  return won
+}
+
+/**
+ * The game's moment, read from the points and who serves: "Deuce", "Break point" (the receiver is a point from the
+ * game) or "Game point", plus a note on the server, "serving for the set at 5-4" when one more game takes it.
+ * Null when the reply does not say who serves.
+ */
+export function tennisMoment(score: TennisScore): { label: string; note: string } | null {
+  const server = score.players.findIndex((player) => player.serving)
+  if (server < 0) return null
+  const serving = score.players[server]
+  const receiving = score.players[1 - server]
+  const [mine, theirs] = [serving.points.toUpperCase(), receiving.points.toUpperCase()]
+  let label = ''
+  if (mine === '40' && theirs === '40') label = 'Deuce'
+  else if (theirs === 'AD' || (theirs === '40' && mine !== 'AD')) label = 'Break point'
+  else if (mine === 'AD' || (mine === '40' && theirs !== 'AD')) label = 'Game point'
+  const live = score.setLabels.length - 1
+  const [games, against] = [serving.sets[live] ?? '', receiving.sets[live] ?? '']
+  const forSet = /^\d+$/.test(games) && /^\d+$/.test(against) && Number(games) >= 5 && Number(games) > Number(against)
+  return { label, note: `${surname(serving.name)} serving${forSet ? ` for the set at ${games}-${against}` : ''}` }
+}
