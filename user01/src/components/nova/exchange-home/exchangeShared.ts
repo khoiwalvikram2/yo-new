@@ -65,8 +65,11 @@ export const rankSport = (sport: string) => {
   const index = BOARD_ORDER.indexOf(sport as SportType)
   return index < 0 ? BOARD_ORDER.length : index
 }
-/** 1 X 2 for sports that can draw; the draw cell locks when a market has no draw runner. */
-export const waysFor = (sport: string): Ways => RACING.includes(sport as SportType) ? 0 : sport === 'football' || sport === 'cricket' ? 3 : 2
+/**
+ * 1 X 2 for every head-to-head sport, six boxes a line (owner 2026-12-18: tennis showed four), so all the sections
+ * line up in the same columns; the X boxes lock when a market has no draw runner. Racing has a race card instead.
+ */
+export const waysFor = (sport: string): Ways => RACING.includes(sport as SportType) ? 0 : 3
 
 /** "Team A v Team B" → ["Team A", "Team B"]; anything unsplittable stays on one line. */
 export function splitTeams(name: string): [string, string] {

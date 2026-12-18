@@ -5,6 +5,7 @@ import Sidebar from "../components/Sidebar";
 import Footer from "../components/Footer.tsx";
 import MobileTabBar from "../components/MobileTabBar";
 import RouteFallback from "../components/RouteFallback";
+import ScrollToTopOnNavigate from "../components/ScrollToTopOnNavigate";
 import { NovaUtilityRail } from "../components/nova/NovaWorkspace";
 import { useTranslation } from "react-i18next";
 
@@ -18,6 +19,8 @@ export default function MainLayout() {
   const isAccountPage = ACCOUNT_PATHS.some(path => pathname === path || pathname.startsWith(`${path}/`));
   return (
     <div className="nova-shell nova-shell-minimal nova-shell-matchbook min-h-screen text-[color:var(--text)]" data-ui-radius="square">
+      {/* A new page opens at its top, not at the old page's scroll position. */}
+      <ScrollToTopOnNavigate />
       <a href="#main-content" className="nova-skip-link">{t('nova.skipToContent')}</a>
       <Topbar />
       <Sidebar />

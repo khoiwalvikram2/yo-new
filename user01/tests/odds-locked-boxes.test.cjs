@@ -97,3 +97,15 @@ test('StandardMarketLayout locks a zero price instead of printing 0.00', () => {
   fireEvent.click(container.querySelector('button.nova-ev-odd'));
   assert.equal(clicks.length, 1);
 });
+
+test('tennis and every other head-to-head sport show the 1 X 2 columns, six boxes a line (owner 2026-12-18)', () => {
+  const { waysFor, readMarket } = load('src/components/nova/exchange-home/exchangeShared.ts');
+  for (const sport of ['cricket', 'football', 'tennis', 'basketball', 'ice-hockey']) assert.equal(waysFor(sport), 3, `${sport} has the X column`);
+  assert.equal(waysFor('horseracing'), 0, 'racing keeps its race card');
+  const runner = (name, back, lay) => ({ selectionName: name, ex: { availableToBack: [{ price: back, size: 40 }], availableToLay: [{ price: lay, size: 74 }] } });
+  const prices = readMarket({ runners: [runner('Og Milic', 1.09, 1.1), runner('Ji Cui', 11, 12.5)] }, waysFor('tennis'));
+  assert.equal(prices.length, 3);
+  assert.equal(prices[0].back.price, 1.09);
+  assert.equal(prices[1], undefined, 'no draw in tennis: the X column locks');
+  assert.equal(prices[2].lay.price, 12.5);
+});
