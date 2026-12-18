@@ -240,6 +240,7 @@ export const hi = {
       nextRadar: "अगले इवेंट",
       allUpcoming: "सभी आगामी",
       noUpcoming: "अभी कोई आगामी इवेंट उपलब्ध नहीं है।",
+      noLiveMatches: "अभी कोई लाइव मैच नहीं है।",
       realPlatformData: "वास्तविक प्लेटफ़ॉर्म डेटा",
       loadingEvents: "इवेंट लोड हो रहे हैं...",
       eventLoadError: "इवेंट लोड नहीं हो सके। कृपया फिर से प्रयास करें।",

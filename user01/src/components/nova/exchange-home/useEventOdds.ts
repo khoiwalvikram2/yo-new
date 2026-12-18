@@ -5,7 +5,7 @@ import { marketOddsPoller } from '@/lib/marketOddsFeed'
 import { readMarket, type MarketBadge, type PricePair, type Ways } from './exchangeShared'
 
 /** Socket market payloads say in-play explicitly; the DB list does not, so the socket is the live signal. */
-function isInPlay(payload: any) {
+export function isInPlay(payload: any) {
   const status = String(payload?.status ?? payload?.marketStatus ?? '').toUpperCase()
   return Boolean(payload?.inplay || payload?.inPlay) && status !== 'CLOSED'
 }

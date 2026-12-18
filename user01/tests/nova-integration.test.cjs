@@ -15,7 +15,7 @@ function translate(key, options) {
 
 // The exchange home (2026-10-15) reads its fixtures through useSportsEventsData; the API mapping behind
 // that hook is exercised through SportsEvents below. The casino rows are the existing API-backed adapters.
-function app({ features = { sportsEnabled: true, casinoEnabled: true, matkaEnabled: true, bonusesEnabled: true }, auth = { user: null, isAuthenticated: false, openAuthModal() {} }, settings = { hideDW: false }, ads = [], feed = { events: [], loading: true, error: null }, useFeed, globals = {} } = {}) {
+function app({ features = { sportsEnabled: true, casinoEnabled: true, matkaEnabled: true, bonusesEnabled: true }, auth = { user: null, isAuthenticated: false, openAuthModal() {} }, settings = { hideDW: false }, ads = [], feed = { events: [], loading: true, error: null }, useFeed, oddsPoller, globals = {} } = {}) {
   const marker = name => ({ __esModule: true, default: props => React.createElement('div', {
     'data-real-adapter': name,
     ...(props?.compact ? { 'data-compact': 'true' } : {}),
@@ -28,6 +28,7 @@ function app({ features = { sportsEnabled: true, casinoEnabled: true, matkaEnabl
     [path.join(root, 'src/lib/app-settings.tsx')]: { useAppSettings: () => ({ advertisements: ads }) },
     [path.join(root, 'src/components/sports/useSportsEventsData.ts')]: { useSportsEventsData: useFeed || (() => feed) },
     [path.join(root, 'src/lib/hooks/useOddsSocket.ts')]: { useOddsSocket: () => ({}) },
+    ...(oddsPoller ? { [path.join(root, 'src/lib/marketOddsFeed.ts')]: { marketOddsPoller: oddsPoller } } : {}),
     // Nothing rendered on the home may reach the network from a test.
     [path.join(root, 'src/lib/api/user.ts')]: {},
     [path.join(root, 'src/components/nova/exchange-home/MatkaStrip.tsx')]: marker('matka-strip'),
@@ -1586,7 +1587,21 @@ test('home product links retain native navigation beside the default In-play fil
   }
 });
 
-test('In-play stays selected when no matches are live and falls back to real upcoming matches', () => {
+// Owner 2026-12-18: the In-play / Sports / Live Casino / Slots pills are gone from the sports home on phones too (the
+// header carries them on desktop, the bottom tab bar on phones), so the stylesheet hides them at every width.
+test('the sports home hides its product pills at every width, phones included', () => {
+  const css = fs.readFileSync(path.join(root, 'src/components/nova/exchange-home/nova-exchange-home.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const rule = /\.nova-ex-home \.nova-ex-popular-nav\s*\{\s*display:\s*none;?\s*\}/g;
+  const depths = [...css.matchAll(rule)].map(match => {
+    const before = css.slice(0, match.index);
+    return (before.match(/\{/g) || []).length - (before.match(/\}/g) || []).length;
+  });
+  assert.ok(depths.length > 0, 'the home hides the pills');
+  assert.ok(depths.includes(0), 'outside any media query, so phones hide them too');
+});
+
+// Owner 2026-12-18 (gamx + asiasport247): the home lists live matches only; upcoming ones stay on Sports and in Up next.
+test('In-play stays selected when no matches are live: no upcoming cards, one honest line, Up next keeps the fixtures', () => {
   const view = homeInteractions({ events: professionalHomeEvents.filter(event => !event.isLive), loading: false, error: null });
   try {
     assert.deepEqual(view.links().map(link => link.textContent.trim()), ['Sports','Matka','Live Casino','Slots']);
@@ -1594,41 +1609,36 @@ test('In-play stays selected when no matches are live and falls back to real upc
     assert.ok(view.inPlay().classList.contains('active'));
     assert.equal(view.popular().querySelector('small'), null);
     assert.ok(view.links().every(link => !link.hasAttribute('aria-controls')), 'product links navigate instead of controlling the sports region');
-    assert.equal(view.container.querySelector('[role="group"][aria-label="Discover sports"]'), null);
-    assert.equal(view.cards().length, 3);
-    assert.ok(view.cards().every(card => !card.classList.contains('is-live')));
-    assert.equal(view.cards()[0].querySelector('.nova-ex-card-time').textContent, '01 Jan, 05:30 AM', 'upcoming start times remain in IST');
+    assert.equal(view.cards().length, 0, 'no upcoming match on the home');
+    const region = view.container.querySelector('#nova-ex-games');
+    assert.equal(view.within(region).getByRole('status').textContent, translate('nova.noLiveMatches'));
+    assert.equal(view.container.querySelectorAll('[aria-labelledby="nova-ex-upnext-title"] a.nova-ex-upnext').length, 3, 'Up next still lists the fixtures');
     assert.equal(view.observed.mounted, 1);
   } finally { view.unmount(); }
 });
 
-test('upcoming fallback excludes day-old and invalid matches, sorts each rail by start time and leads with the soonest sport', () => {
-  // over a day old and not in play: past the open window (a match that started today is open, see the next test)
-  const dayOld = new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString();
-  const fixture = (eventId, sport, startISO, isLive = false) => ({ eventId, sport, startISO, isLive, league: `Fallback ${sport}`, eventName: `${eventId} One v Two` });
+test('live boards follow the fixed order Cricket, Soccer, Tennis, then the other sports; each rail by start time', () => {
+  const fixture = (eventId, sport, startISO) => ({ eventId, sport, startISO, isLive: true, league: `Live ${sport}`, eventName: `${eventId} One v Two` });
   const view = homeInteractions({ events: [
-    fixture('cricket-late', 'cricket', '2099-01-04T00:00:00Z'),
-    fixture('day-old', 'cricket', dayOld),
-    fixture('football-late', 'football', '2099-01-02T00:00:00Z'),
-    fixture('bad-start', 'cricket', 'invalid-date'),
-    fixture('cricket-first', 'cricket', '2099-01-03T00:00:00Z'),
-    fixture('football-first', 'football', '2099-01-01T00:00:00Z'),
-    fixture('old-finished', 'tennis', '2020-01-01T00:00:00Z'),
+    fixture('basketball-live', 'basketball', '2020-01-01T00:00:00Z'),
+    fixture('tennis-live', 'tennis', '2020-01-02T00:00:00Z'),
+    fixture('football-late', 'football', '2020-01-05T00:00:00Z'),
+    fixture('football-first', 'football', '2020-01-03T00:00:00Z'),
+    fixture('cricket-live', 'cricket', '2020-01-09T00:00:00Z'),
   ], loading: false, error: null });
   try {
-    assert.deepEqual([...view.container.querySelectorAll('#nova-ex-games .nova-ex-sport-section h2')].map(node => node.textContent), ['Soccer', 'Cricket'], 'the first upcoming time leads instead of the fixed Cricket priority');
-    assert.deepEqual(view.cards().map(card => new URL(card.querySelector('a.nova-ex-card-link').getAttribute('href'), 'http://localhost').searchParams.get('id')), ['football-first', 'football-late', 'cricket-first', 'cricket-late']);
-    assert.deepEqual([...view.container.querySelectorAll('#nova-ex-games .nova-ex-section-count')].map(node => node.textContent), ['2', '2'], 'counts describe eligible matches only');
-    assert.equal(view.inPlay().getAttribute('aria-pressed'), 'true');
+    assert.deepEqual([...view.container.querySelectorAll('#nova-ex-games .nova-ex-sport-section h2')].map(node => node.textContent), ['Cricket', 'Soccer', 'Tennis', 'Basketball'], 'cricket leads even when another sport started first');
+    assert.deepEqual(view.cards().map(card => new URL(card.querySelector('a.nova-ex-card-link').getAttribute('href'), 'http://localhost').searchParams.get('id')), ['cricket-live', 'football-first', 'football-late', 'tennis-live', 'basketball-live']);
+    assert.deepEqual([...view.container.querySelectorAll('#nova-ex-games .nova-ex-section-count')].map(node => node.textContent), ['1', '2', '1', '1']);
   } finally { view.unmount(); }
 });
 
-test('In-play refreshes the feed in place and follows feed updates from upcoming fallback to live-only and back', () => {
+test('In-play refreshes the feed in place and follows feed updates between nothing live and live matches', () => {
   let reloads = 0;
   const snapshot = { events: professionalHomeEvents.filter(event => !event.isLive), loading: false, error: null, reload: () => { reloads++; } };
   const view = homeInteractions(snapshot);
   try {
-    assert.equal(view.cards().length, 3);
+    assert.equal(view.cards().length, 0);
     view.fireEvent.click(view.inPlay());
     assert.equal(reloads, 1, 'the default selected filter remains a working refresh control');
     assert.equal(view.route.pathname, '/');
@@ -1639,8 +1649,7 @@ test('In-play refreshes the feed in place and follows feed updates from upcoming
     assert.ok(view.cards().every(card => card.classList.contains('is-live')));
     snapshot.events = professionalHomeEvents.filter(event => !event.isLive);
     view.rerenderHome();
-    assert.equal(view.cards().length, 3);
-    assert.ok(view.cards().every(card => !card.classList.contains('is-live')));
+    assert.equal(view.cards().length, 0);
     assert.equal(view.observed.mounted, 1, 'feed selection updates without remounting the home');
   } finally { view.unmount(); }
 });
@@ -1660,32 +1669,36 @@ test('live-only selection orders real starts within each rail and ignores invali
   } finally { view.unmount(); }
 });
 
-// Owner 2026-11-02: with nothing in play the home still shows the open markets. The feed list never marks a match in
-// play, so a match that started today and is not settled may be live; its card says LIVE only when the odds feed does.
-test('with nothing live, open matches show: started in the last day (latest first), then upcoming; day-old and invalid ones stay out', () => {
+// The feed list never marks a match in play (sportsList sends inplay false), so the home asks the odds snapshot about
+// the matches that have started or start within the hour and are not a day old; a match shows once its quote says in play.
+test('a started match shows once the odds feed says it is in play; finished, day-old, far-off and invalid ones never do', () => {
   const minutesAgo = minutes => new Date(Date.now() - minutes * 60 * 1000).toISOString();
-  const ids = view => view.cards().map(card => new URL(card.querySelector('a.nova-ex-card-link').getAttribute('href'), 'http://localhost').searchParams.get('id'));
-  const dayOld = { ...professionalHomeEvents[2], eventId: 'day-old', eventName: 'Day Old One v Two', startISO: minutesAgo(25 * 60) };
-  const invalid = { ...professionalHomeEvents[2], eventId: 'invalid', startISO: 'invalid-date' };
+  const base = professionalHomeEvents[2];
+  const event = (eventId, startISO) => ({ ...base, eventId, eventName: `${eventId} One v Two`, startISO, primaryMarketCode: `1.${eventId}` });
+  const asked = new Set();
+  const quotes = { '1.playing': { marketId: '1.playing', inplay: true, status: 'OPEN' }, '1.finished': { marketId: '1.finished', inplay: false, status: 'CLOSED' }, '1.soon': { marketId: '1.soon', inplay: false, status: 'OPEN' } };
+  const oddsPoller = { watch(code, _live, listener) { asked.add(code); if (quotes[code]) listener(quotes[code]); return () => {}; }, noteSocket() {} };
   const view = homeInteractions({ events: [
-    { ...professionalHomeEvents[2], eventId: 'started-earlier', eventName: 'Earlier One v Two', startISO: minutesAgo(300) },
-    dayOld,
-    { ...professionalHomeEvents[2], eventId: 'started-recently', eventName: 'Recent One v Two', startISO: minutesAgo(30) },
-    invalid,
-    professionalHomeEvents[2],
-  ], loading: false, error: null });
+    event('playing', minutesAgo(40)),
+    event('finished', minutesAgo(300)),
+    event('soon', new Date(Date.now() + 20 * 60 * 1000).toISOString()),
+    event('day-old', minutesAgo(25 * 60)),
+    event('far-off', '2099-01-01T00:00:00Z'),
+    event('invalid', 'invalid-date'),
+  ], loading: false, error: null }, { oddsPoller });
   try {
-    assert.deepEqual(ids(view), ['started-recently', 'started-earlier', 'cricket-next']);
-    assert.ok(view.cards().every(card => !card.classList.contains('is-live')), 'no LIVE claim the odds feed has not made');
-    assert.equal(view.inPlay().getAttribute('aria-pressed'), 'true');
+    assert.deepEqual(view.cards().map(card => new URL(card.querySelector('a.nova-ex-card-link').getAttribute('href'), 'http://localhost').searchParams.get('id')), ['playing']);
+    assert.ok(view.cards().every(card => card.classList.contains('is-live')));
+    for (const code of ['1.playing', '1.finished', '1.soon']) assert.ok(asked.has(code), `${code} is asked`);
+    for (const code of ['1.day-old', '1.far-off', '1.invalid']) assert.equal(asked.has(code), false, `${code} is not asked`);
   } finally { view.unmount(); }
-  const empty = homeInteractions({ events: [dayOld, invalid], loading: false, error: null });
+  const none = homeInteractions({ events: [event('finished', minutesAgo(300)), event('far-off', '2099-01-01T00:00:00Z')], loading: false, error: null }, { oddsPoller });
   try {
-    assert.equal(empty.cards().length, 0);
-    const region = empty.container.querySelector('#nova-ex-games');
-    assert.equal(empty.within(region).getByRole('status').textContent, translate('nova.noUpcoming'), 'only day-old or invalid matches: an honest empty list');
-    assert.equal(empty.within(region).queryByRole('alert'), null);
-  } finally { empty.unmount(); }
+    assert.equal(none.cards().length, 0);
+    const region = none.container.querySelector('#nova-ex-games');
+    assert.equal(none.within(region).getByRole('status').textContent, translate('nova.noLiveMatches'), 'nothing in play: an honest empty list');
+    assert.equal(none.within(region).queryByRole('alert'), null);
+  } finally { none.unmount(); }
 });
 
 // Real data only: a failed request is an error with a retry, never a board of placeholder matches.
@@ -1730,7 +1743,7 @@ test('loading and successful-empty homes show neither zero counts, a false error
     assert.equal(empty.popular().querySelector('small'), null);
     assert.equal(empty.container.querySelector('a[href*="/sports/event/"]'), null);
     const region = empty.container.querySelector('#nova-ex-games');
-    assert.equal(empty.within(region).getByRole('status').textContent, translate('nova.noUpcoming'), 'one honest line instead of placeholder matches');
+    assert.equal(empty.within(region).getByRole('status').textContent, translate('nova.noLiveMatches'), 'one honest line instead of placeholder matches');
     assert.equal(empty.cards().length, 0);
     assert.doesNotMatch(empty.container.textContent, placeholderPattern);
     assert.equal(empty.container.querySelector('[aria-labelledby="nova-ex-upnext-title"], [aria-labelledby="nova-ex-leagues-title"]'), null, 'no side lists without events');

@@ -240,6 +240,7 @@ export const en = {
       nextRadar: "Next on the radar",
       allUpcoming: "All upcoming",
       noUpcoming: "No upcoming events are available right now.",
+      noLiveMatches: "No live matches right now.",
       realPlatformData: "Real platform data",
       loadingEvents: "Loading events...",
       eventLoadError: "Events could not be loaded. Please try again.",

@@ -28,6 +28,8 @@ interface EventHeaderProps {
 /**
  * Matchbook event bar: back, sport, teams and competition on the dark bar with live state, analytics
  * and bookmark; the strip below switches between the league's events and shows the countdown and start.
+ * Phones (owner 2026-12-18): the large title did not fit beside the buttons, so the name shows in the competition card
+ * instead, smaller and over the sport and league; the h1 stays (visually hidden) so it is read once.
  */
 export default function EventHeader({
   event,
@@ -99,7 +101,10 @@ export default function EventHeader({
 
       <div className="nova-ev-head-sub">
         {icon && <span className="nova-ev-sport-tile"><img className={sportIconClass(sport ?? "", iconStyle, "nova-ev-sport")} src={icon} alt="" /></span>}
-        {competition && <span className="nova-ev-competition" title={competition} data-page-meta="">{competition}</span>}
+        <div className="nova-ev-sub-text">
+          <span className="nova-ev-sub-name" aria-hidden="true">{event.homeTeam.name} <em>v</em> {event.awayTeam.name}</span>
+          {competition && <span className="nova-ev-competition" title={competition} data-page-meta="">{competition}</span>}
+        </div>
         <div className="nova-ev-switch" ref={switchRef}>
           <button type="button" aria-expanded={switchOpen} aria-controls="nova-ev-switch-menu" onClick={() => setSwitchOpen((open) => !open)}>
             <span>Switch Event</span>

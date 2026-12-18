@@ -1149,10 +1149,9 @@ html.dark .nova-ex-sport-tabs :is(button, a).active img { filter: none; }
 .nova-ex-tabs-arrow:hover { background: var(--mb-hover); }
 .nova-ex-main > .nova-ex-hero + .nova-ex-sport-tabs-wrap { margin-top: 0; background: transparent; }
 .nova-ex-main > .nova-ex-hero + .nova-ex-sport-tabs-wrap .nova-ex-sport-tabs :is(button, a):not(.active) { background: var(--mb-panel); }
-/* Desktop: the header's nav row already carries the products, so the home's product pills are a phone shortcut. */
-@media (min-width: 801px) {
-  .nova-ex-home .nova-ex-popular-nav { display: none; }
-}
+/* The sports home shows no product pills (owner 2026-12-18): the header's nav row carries the products on desktop and the
+   bottom tab bar on phones. */
+.nova-ex-home .nova-ex-popular-nav { display: none; }
 
 /* ------------------------------------------------------------ home sports tables */
 /* Each sport is one white panel: head, a 1 X 2 column head, then one row per match (the cards, laid out as rows). */

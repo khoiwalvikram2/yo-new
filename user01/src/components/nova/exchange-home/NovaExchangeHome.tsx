@@ -15,6 +15,7 @@ import { LiveMatchCard } from './MatchCard'
 import PopularNavigation from './PopularNavigation'
 import MatkaStrip from './MatkaStrip'
 import { selectHomeSportsEvents } from './homeSportsFeed'
+import { useHomeLiveCodes } from './useHomeLiveCodes'
 import {
   RACING,
   eventUrl,
@@ -41,8 +42,8 @@ const artSrc = (art: string) => `/nova/${art}`
 type GameEntry = { key: string; sport: SportType; live: boolean; at: number; event: EventItem }
 
 const ALL_ROW_LIMIT = 10
-function gameEntries(events: EventItem[]): GameEntry[] {
-  return selectHomeSportsEvents(events)
+function gameEntries(events: EventItem[], liveCodes: ReadonlySet<string>): GameEntry[] {
+  return selectHomeSportsEvents(events, liveCodes)
     .map((event): GameEntry => ({ key: event.eventId || `${event.eventName}-${event.startISO}`, sport: event.sport, live: Boolean(event.isLive), at: startOf(event), event }))
 }
 
@@ -89,12 +90,12 @@ function SportRail({ sport, total, ways, children }: { sport: SportType; total: 
 }
 
 /**
- * Home shows live sports only, falling back to the open matches (started today, then upcoming) when none are live.
- * Real events only: an empty feed says so, a failed request says so and offers a retry.
+ * Home shows live matches only (owner 2026-12-18, gamx + asiasport247): Cricket, Soccer and Tennis first in that order,
+ * then the other sports; with nothing live it says so. Real events only: a failed request says so and offers a retry.
  */
-function SportsGames({ events, loading, error, onRetry }: { events: EventItem[]; loading: boolean; error: string | null; onRetry: () => void }) {
+function SportsGames({ events, liveCodes, loading, error, onRetry }: { events: EventItem[]; liveCodes: ReadonlySet<string>; loading: boolean; error: string | null; onRetry: () => void }) {
   const { t } = useTranslation()
-  const entries = useMemo(() => gameEntries(events), [events])
+  const entries = useMemo(() => gameEntries(events, liveCodes), [events, liveCodes])
   const boards = useMemo(() => {
     const bySport = new Map<SportType, GameEntry[]>()
     for (const entry of entries) {
@@ -102,7 +103,7 @@ function SportsGames({ events, loading, error, onRetry }: { events: EventItem[];
       bySport.get(entry.sport)!.push(entry)
     }
     return [...bySport.entries()]
-      .sort(([sportA, a], [sportB, b]) => a[0].at - b[0].at || rankSport(sportA) - rankSport(sportB))
+      .sort(([sportA, a], [sportB, b]) => rankSport(sportA) - rankSport(sportB) || a[0].at - b[0].at)
       .map(([sport, list]) => ({ sport, ways: waysFor(sport), total: list.length, entries: list.slice(0, ALL_ROW_LIMIT) }))
   }, [entries])
 
@@ -118,7 +119,7 @@ function SportsGames({ events, loading, error, onRetry }: { events: EventItem[];
             <button type="button" onClick={onRetry}>{t('nova.tryAgain')}</button>
           </div>
           : entries.length === 0
-            ? <div className="nova-ex-empty" role="status"><strong>{t('nova.noUpcoming')}</strong></div>
+            ? <div className="nova-ex-empty" role="status"><strong>{t('nova.noLiveMatches')}</strong></div>
             : boards.map(board => <SportRail key={board.sport} sport={board.sport} total={board.total} ways={board.ways}>
                 {board.entries.map(entry => <LiveMatchCard key={entry.key} event={entry.event} ways={board.ways} />)}
               </SportRail>)}
@@ -277,13 +278,14 @@ function FeaturedSports({ events }: { events: EventItem[] }) {
 
 export default function NovaExchangeHome() {
   const { events, loading, error, reload } = useSportsEventsData()
+  const { liveCodes, checking } = useHomeLiveCodes(events)
   const features = useFeatureFlags()
   const { t } = useTranslation()
   return <div className="nova-ex-grid nova-ex-home">
     <div className="nova-ex-main">
       <PromotionFolio />
       <PopularNavigation onInPlay={reload} />
-      {features.sportsEnabled && <SportsGames events={events} loading={loading} error={error} onRetry={reload} />}
+      {features.sportsEnabled && <SportsGames events={events} liveCodes={liveCodes} loading={loading || checking} error={error} onRetry={reload} />}
       {features.casinoEnabled && <>
         <CasinoLounge />
         <GameStrip kind="live" title={t('nav.liveCasino')} allTo="/casino" />
