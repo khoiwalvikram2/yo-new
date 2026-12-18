@@ -3,6 +3,11 @@
  * answers whitelisted server IPs (never browsers), so players ask us; one provider call per event per CACHE_MS, shared
  * by every viewer. SCORECARD_API_URL in this server's .env turns it on (e.g. https://card.hr08bets.in/ap/getScoreClean,
  * event_id is appended); unset = no scorecard on this server's sites.
+ *
+ * Key-based API (owner 2026-12-18, gamxstudio): SCORECARD_API_URL=http://<host>/api/scorecard/{eventId} puts the
+ * event id in the path, and SCORECARD_API_KEY goes out as the x-api-key header (server only, never to a browser).
+ * It answers { success, live, sport, score, tvUrl }: score has the getScoreClean shape and is passed on only while
+ * live is true.
  */
 import { request as httpRequest } from 'node:http'
 import { request as httpsRequest } from 'node:https'
@@ -25,9 +30,23 @@ export function scorecardApiUrlSetting(env: { SCORECARD_API_URL?: string } = pro
   }
 }
 
+/** The provider key from SCORECARD_API_KEY (sent as x-api-key), or null when unset or blank. */
+export function scorecardApiKeySetting(env: { SCORECARD_API_KEY?: string } = process.env): string | null {
+  const value = typeof env.SCORECARD_API_KEY === 'string' ? env.SCORECARD_API_KEY.trim() : ''
+  return value || null
+}
+
+/** {eventId} in the provider URL marks where the event id goes in the path. */
+const EVENT_ID_PLACEHOLDER = '{eventId}'
+
 export interface ScorecardSource {
-  /** e.g. https://card.hr08bets.in/ap/getScoreClean (event_id is appended) */
+  /**
+   * e.g. https://card.hr08bets.in/ap/getScoreClean (event_id is appended), or
+   * http://<host>/api/scorecard/{eventId} (the id goes in the path)
+   */
   baseUrl: string
+  /** Sent as x-api-key when set. */
+  apiKey?: string | null
   /** True when the event is in our catalogue: unknown ids never reach the provider. */
   eventExists: (eventCode: string) => Promise<boolean>
   fetchImpl?: typeof fetch
@@ -41,11 +60,12 @@ export interface ScorecardSource {
  * "No score available" while curl, from the same server at the same moment, got the live score
  * (gw main server, 2026-10-13). So the request that is known to work is the one we send.
  */
-export const curlLikeFetch = ((input: URL | string, init?: { signal?: AbortSignal }) =>
+export const curlLikeFetch = ((input: URL | string, init?: { signal?: AbortSignal; headers?: Record<string, string> }) =>
   new Promise<Response>((resolve, reject) => {
     const url = new URL(String(input))
     const send = url.protocol === 'http:' ? httpRequest : httpsRequest
-    const req = send(url, { method: 'GET', headers: { accept: '*/*', 'user-agent': 'curl/8.5.0' }, signal: init?.signal }, (res) => {
+    const headers = { accept: '*/*', 'user-agent': 'curl/8.5.0', ...init?.headers }
+    const req = send(url, { method: 'GET', headers, signal: init?.signal }, (res) => {
       const chunks: Buffer[] = []
       res.on('data', (chunk: Buffer) => chunks.push(chunk))
       res.on('error', reject)
@@ -76,18 +96,44 @@ export interface ScorecardProbe {
   body: any
 }
 
+/** The key-based API wraps the score: { success, live, sport, score, tvUrl }. */
+function isLiveWrapper(body: any): boolean {
+  return Boolean(body) && typeof body === 'object' && 'live' in body && 'score' in body
+}
+
+/** The score to show: the wrapper's score while live, otherwise the reply itself. */
+export function scorecardScore(body: any): unknown | null {
+  if (!isLiveWrapper(body)) return body
+  const score = body.live === true ? body.score : null
+  return score && typeof score === 'object' && score.success !== false ? score : null
+}
+
 /** Asks the provider once about an event, uncached, and sorts the reply. Never throws. */
-export async function probeScorecard(baseUrl: string, eventCode: string, fetchImpl: typeof fetch = curlLikeFetch): Promise<ScorecardProbe> {
+export async function probeScorecard(
+  baseUrl: string,
+  eventCode: string,
+  fetchImpl: typeof fetch = curlLikeFetch,
+  apiKey: string | null = null,
+): Promise<ScorecardProbe> {
   let url: URL | null = null
   try {
-    url = new URL(baseUrl)
-    url.searchParams.set('event_id', eventCode)
-    const response = await fetchImpl(url, { signal: AbortSignal.timeout(TIMEOUT_MS) })
+    if (baseUrl.includes(EVENT_ID_PLACEHOLDER)) {
+      url = new URL(baseUrl.split(EVENT_ID_PLACEHOLDER).join(encodeURIComponent(eventCode)))
+    } else {
+      url = new URL(baseUrl)
+      url.searchParams.set('event_id', eventCode)
+    }
+    const init: { signal: AbortSignal; headers?: Record<string, string> } = { signal: AbortSignal.timeout(TIMEOUT_MS) }
+    if (apiKey) init.headers = { 'x-api-key': apiKey }
+    const response = await fetchImpl(url, init)
     const text = await response.text().catch(() => '')
     let body: any = null
     try { body = JSON.parse(text) } catch { /* not JSON: kept as text */ }
-    // 200 with success:false is the provider's normal "No score available" (not started, finished, no coverage).
-    const verdict = !response.ok || !body || typeof body !== 'object' ? 'ERROR' : body.success === false ? 'NO DATA' : 'DATA RECEIVED'
+    // 200 with success:false is the provider's normal "No score available" (not started, finished, no coverage);
+    // the key-based API says the same with live:false or an empty score.
+    const verdict = !response.ok || !body || typeof body !== 'object'
+      ? 'ERROR'
+      : body.success === false || scorecardScore(body) === null ? 'NO DATA' : 'DATA RECEIVED'
     return { url, verdict, status: response.status, text, body }
   } catch (error) {
     return { url, verdict: 'REQUEST FAILED', status: null, text: error instanceof Error ? error.message : 'request failed', body: null }
@@ -117,7 +163,7 @@ export function createScorecardFetcher(source: ScorecardSource) {
       return null
     }
 
-    const { url, verdict, status, text, body } = await probeScorecard(source.baseUrl, eventCode, fetchImpl)
+    const { url, verdict, status, text, body } = await probeScorecard(source.baseUrl, eventCode, fetchImpl, source.apiKey ?? null)
     if (verdict === 'REQUEST FAILED' || url === null || status === null) {
       report(text)
       return null
@@ -128,7 +174,7 @@ export function createScorecardFetcher(source: ScorecardSource) {
       return null
     }
     if (verdict === 'NO DATA') return null
-    return body
+    return scorecardScore(body)
   }
 
   return function getScorecard(eventCode: string): Promise<unknown | null> {

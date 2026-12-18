@@ -94,6 +94,11 @@ const userBackendEnvSchema = otpEnvSchema.extend({
    * outbound IP. Set = scorecard on for every site on this server (app setting liveScorecardEnabled); unset = off.
    */
   SCORECARD_API_URL: z.preprocess(emptyAsUnset, z.string().url().optional()),
+  /**
+   * Key for the key-based scorecard API (owner 2026-12-18, gamxstudio), sent as the x-api-key header with
+   * SCORECARD_API_URL=http://<host>/api/scorecard/{eventId}. Server only: never sent to a browser or printed.
+   */
+  SCORECARD_API_KEY: z.preprocess(emptyAsUnset, z.string().optional()),
 })
 
 export type UserBackendEnv = z.infer<typeof userBackendEnvSchema>

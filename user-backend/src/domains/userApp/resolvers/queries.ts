@@ -44,7 +44,7 @@ import {
 import { ensureWallet } from '../../../repos/userRepo.js'
 import { getOrCreateMyReferralLink } from '../../../repos/referralRepo.js'
 import { marketOddsSnapshots } from '../services/marketOddsSnapshot.js'
-import { createScorecardFetcher, scorecardApiUrlSetting } from '../services/sportsScorecard.js'
+import { createScorecardFetcher, scorecardApiKeySetting, scorecardApiUrlSetting } from '../services/sportsScorecard.js'
 import { CREDIT_PLAYER_REFERRAL_MESSAGE, isCreditPlayerUser } from '../services/playerCreditState.js'
 import { AgentBettingBlockedError } from '../services/agentBettingGate.js'
 import { CasinoGameAccessError } from '../../casino/casinoGameAccess.js'
@@ -78,6 +78,8 @@ function scorecardFetcher(baseUrl: string) {
   if (!fetcher) {
     fetcher = createScorecardFetcher({
       baseUrl,
+      // x-api-key for the key-based API (SCORECARD_API_KEY, owner 2026-12-18); none for the IP-whitelisted one.
+      apiKey: scorecardApiKeySetting(),
       eventExists: async (eventCode) => (await db.select({ id: sportsEventsTable.id }).from(sportsEventsTable)
         .where(eq(sportsEventsTable.eventCode, eventCode)).limit(1)).length > 0,
     })
