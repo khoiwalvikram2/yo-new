@@ -8,6 +8,7 @@ import { getScoreboardUrl, buildLiveTvUrl } from '@/lib/sportsStreamUrls'
 import { useAppSettings } from '@/lib/app-settings'
 import LiveScoreCard from './LiveScoreCard'
 import { useScoreTv } from './useScoreTv'
+import ScoreTvLoginPrompt from './ScoreTvLoginPrompt'
 
 interface EventSidebarProps {
   event: EventDetails
@@ -47,14 +48,14 @@ export default function EventSidebar({
   const scoreboardUrl = urlEnabled ? getScoreboardUrl(eventId) : ''
   // Live TV only from the server's LIVE_TV_URL (owner 2026-12-17: d3.ullu7.com; the old TV links were removed).
   const liveTvUrl = buildLiveTvUrl(parsedSettings.features.liveTvUrl, eventId)
-  // Owner 2026-12-18: a guest is asked to log in; signed in, the scorecard is open by default (TV when the site has TV
-  // but no scorecard), Live TV opens above it, and the button on the right switches both together.
-  const { open, both, toggleScore, toggleTv, toggleBoth } = useScoreTv({
+  // Owner 2026-12-18: a guest gets a log-in note with a Login now button; signed in, the scorecard is open by default
+  // (TV when the site has TV but no scorecard), Live TV opens above it, and the button on the right switches both.
+  const { open, both, signedIn, login, toggleScore, toggleTv, toggleBoth } = useScoreTv({
     hasScore: scorecardEnabled || Boolean(eventId && scoreboardUrl),
     hasTv: Boolean(eventId && liveTvUrl),
   })
-  const showTv = open.tv && !offscreen
-  const showScore = open.score && !offscreen
+  const showTv = signedIn && open.tv && !offscreen
+  const showScore = signedIn && open.score && !offscreen
 
   return (
     <div className="w-full space-y-4">
@@ -105,6 +106,8 @@ export default function EventSidebar({
             <Power className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
+
+        {!signedIn && !offscreen && <ScoreTvLoginPrompt open={open} onLogin={login} />}
 
         {(showTv || showScore) && (
           <div className="space-y-3">

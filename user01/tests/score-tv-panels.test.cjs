@@ -1,5 +1,5 @@
 // Scorecard + Live TV buttons on the event page (owner 2026-12-18, gamx + asiasport247): a guest who taps Scorecard,
-// Live TV or the both-button is asked to log in and sees neither; signed in, the scorecard is open by default, Live TV
+// Live TV or the both-button sees neither: the panel opens on a "please log in" note with a Login now button; signed in, the scorecard is open by default, Live TV
 // opens above it (both can be on at once), and the button right of the two switches both on or off in one tap.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -45,17 +45,43 @@ for (const [where, labels] of [['phone', ['Scorecard', 'Live TV']], ['desktop', 
   const [SCORE, LIVE] = labels;
   const BOTH = 'Scorecard and Live TV';
 
-  test(`${where}, signed out: nothing is open, and each button asks to log in instead of showing anything`, async () => {
+  test(`${where}, signed out: Scorecard opens a log-in note with a Login now button, not the scorecard`, async () => {
     const { logins, ...mounts } = setup({ signedIn: false });
     const view = mounts[where]();
+    assert.equal(Boolean(view.container.querySelector('.score-tv-login')), false, 'nothing open before a tap');
+
+    fireEvent.click(button(view, SCORE));
+    const note = view.container.querySelector('.score-tv-login');
+    assert.ok(note, 'the panel opens on the note');
+    assert.match(note.textContent, /Please log in to follow the live scorecard for this match\./);
+    assert.equal(pressed(view, SCORE), 'true');
+    assert.deepEqual(logins, [], 'the tap itself opens no login window');
+    await new Promise(resolve => setTimeout(resolve, 30));
     assert.equal(Boolean(card(view.container)), false, 'no scorecard before login');
     assert.equal(Boolean(frame(view.container)), false, 'no TV before login');
-    for (const name of [SCORE, LIVE, BOTH]) fireEvent.click(button(view, name));
-    assert.deepEqual(logins, ['login', 'login', 'login']);
-    await new Promise(resolve => setTimeout(resolve, 30));
-    assert.equal(Boolean(card(view.container)), false, 'still no scorecard');
-    assert.equal(Boolean(frame(view.container)), false, 'still no TV');
-    assert.deepEqual([pressed(view, SCORE), pressed(view, LIVE), pressed(view, BOTH)], ['false', 'false', 'false']);
+
+    fireEvent.click(button(view, 'Login now'));
+    assert.deepEqual(logins, ['login']);
+
+    fireEvent.click(button(view, SCORE));
+    assert.equal(Boolean(view.container.querySelector('.score-tv-login')), false, 'a second tap folds it away');
+  });
+
+  test(`${where}, signed out: Live TV has its own note; the both-button shows one note for both`, () => {
+    const { ...mounts } = setup({ signedIn: false });
+    const view = mounts[where]();
+    fireEvent.click(button(view, LIVE));
+    assert.match(view.container.querySelector('.score-tv-login').textContent, /Please log in to watch this match on Live TV\./);
+    assert.equal(Boolean(frame(view.container)), false, 'no TV before login');
+    fireEvent.click(button(view, LIVE));
+
+    fireEvent.click(button(view, BOTH));
+    const notes = view.container.querySelectorAll('.score-tv-login');
+    assert.equal(notes.length, 1, 'one note, not two');
+    assert.match(notes[0].textContent, /Please log in to watch Live TV and follow the live scorecard for this match\./);
+    assert.equal(view.getAllByRole('button', { name: 'Login now' }).length, 1);
+    assert.equal(Boolean(card(view.container)), false);
+    assert.equal(Boolean(frame(view.container)), false);
   });
 
   test(`${where}, signed in: the scorecard is open by default, TV is off`, async () => {

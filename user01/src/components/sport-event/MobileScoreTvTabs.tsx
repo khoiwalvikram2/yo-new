@@ -3,6 +3,7 @@ import { getScoreboardUrl, buildLiveTvUrl } from '@/lib/sportsStreamUrls'
 import { useAppSettings } from '@/lib/app-settings'
 import LiveScoreCard from './LiveScoreCard'
 import { useScoreTv } from './useScoreTv'
+import ScoreTvLoginPrompt from './ScoreTvLoginPrompt'
 
 interface MobileScoreTvTabsProps {
   eventId: string
@@ -16,8 +17,8 @@ const tabClass = (on: boolean, wide = true) =>
   }`
 
 /**
- * Phone Scorecard / Live TV (owner 2026-12-18): a guest is asked to log in; signed in, the scorecard is open by default,
- * Live TV opens above it, and the button on the right switches both together (useScoreTv).
+ * Phone Scorecard / Live TV (owner 2026-12-18): a guest gets a log-in note with a Login now button; signed in, the
+ * scorecard is open by default, Live TV opens above it, and the button on the right switches both together (useScoreTv).
  */
 export default function MobileScoreTvTabs({ eventId }: MobileScoreTvTabsProps) {
   const { parsedSettings } = useAppSettings()
@@ -28,7 +29,10 @@ export default function MobileScoreTvTabs({ eventId }: MobileScoreTvTabsProps) {
   const scoreboardUrl = urlEnabled ? getScoreboardUrl(eventId) : ''
   // Live TV only from the server's LIVE_TV_URL (owner 2026-12-17: d3.ullu7.com; the old TV links were removed).
   const liveTvUrl = buildLiveTvUrl(parsedSettings.features.liveTvUrl, eventId)
-  const { open, both, toggleScore, toggleTv, toggleBoth } = useScoreTv({ hasScore: scorecardEnabled || Boolean(scoreboardUrl), hasTv: Boolean(liveTvUrl) })
+  const { open, both, signedIn, login, toggleScore, toggleTv, toggleBoth } = useScoreTv({
+    hasScore: scorecardEnabled || Boolean(scoreboardUrl),
+    hasTv: Boolean(liveTvUrl),
+  })
 
   if (!eventId) return null
 
@@ -60,7 +64,13 @@ export default function MobileScoreTvTabs({ eventId }: MobileScoreTvTabsProps) {
           </button>
         </div>
 
-        {(open.tv || open.score) && (
+        {!signedIn && (open.tv || open.score) && (
+          <div className="p-2">
+            <ScoreTvLoginPrompt open={open} onLogin={login} />
+          </div>
+        )}
+
+        {signedIn && (open.tv || open.score) && (
           <div className="p-2 space-y-2">
             {open.tv && (liveTvUrl ? (
               <div className="aspect-video rounded-[5px] overflow-hidden border border-[color:var(--ds-color-slate-600)] bg-[color:var(--ds-color-slate-750)]">
