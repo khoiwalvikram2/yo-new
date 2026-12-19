@@ -807,7 +807,7 @@ extend type Query {
   accountDetails: AccountDetailResponse!
   casinoGames(input: CasinoGamesInput): CasinoGameResponse!
   casinoCategories(liveOnly: Boolean, slotsOnly: Boolean, includeCasinoTab: Boolean): CasinoCategoryResponse!
-  casinoProviders(category: String, liveOnly: Boolean): CasinoProviderResponse!
+  casinoProviders(category: String, liveOnly: Boolean, slotsOnly: Boolean, includeCasinoTab: Boolean): CasinoProviderResponse!
   casinoSummary(input: CasinoGamesInput): CasinoSummaryResponse!
   recentCasinoGames(limit: Int): CasinoGameResponse!
   likedCasinoGames(limit: Int): CasinoGameResponse!

@@ -2258,7 +2258,33 @@ export async function getCasinoCategoriesList(params: { tenant: string; liveOnly
     }))
 }
 
-export async function getCasinoProvidersList(tenant: string): Promise<Array<{ name: string; slug: string | null }>> {
+/**
+ * The provider drawer's vendors: enabled for this tenant and with a game the player can open. With a lobby (`slots`,
+ * `liveOnly`, `includeCasinoTab`, as getCasinoGamesList takes them) only vendors with a game on that lobby, under the
+ * same rules (owner 2026-12-19: a provider with no game on the page is not offered); a lobby the whitelabel has no
+ * category for shows no games and offers no provider. With no lobby (the home page's showcase) every vendor with a game.
+ */
+export async function getCasinoProvidersList(
+  tenant: string,
+  lobby: { slots?: boolean; liveOnly?: boolean; includeCasinoTab?: boolean } = {},
+): Promise<Array<{ name: string; slug: string | null }>> {
+  const lobbyMains = lobbyMainCategories(lobby)
+  if (lobbyMains) {
+    const tenantCategories = await db
+      .select({ id: casinoCategories.id })
+      .from(casinoCategories)
+      .where(and(
+        eq(casinoCategories.tenantId, tenant),
+        inArray(casinoCategories.mainCategory, lobbyMains),
+        notInArray(casinoCategories.type, HOME_ONLY_CATEGORY_TYPES),
+        eq(casinoCategories.isActive, true)
+      ))
+      .limit(1)
+    if (tenantCategories.length === 0) return []
+  }
+  const onLobby = lobbyMains
+    ? sql`AND g.main_category::text IN (${sql.join(lobbyMains.map((main) => sql`${main}`), sql`, `)})`
+    : sql``
   // Return vendors enabled for this tenant and not disabled by Super Admin override
   const vendorFilter = sql`
     COALESCE(
@@ -2277,10 +2303,19 @@ export async function getCasinoProvidersList(tenant: string): Promise<Array<{ na
       -- Only vendors with a playable game here: an aggregator switched off for this tenant
       -- (QTech starts off) must not fill the provider drawer with vendors that show no games.
       SELECT 1 FROM casino_games g
-      WHERE g.vendor_id = ${casinoVendors.id} AND g.is_active = true
+      WHERE g.vendor_id = ${casinoVendors.id} AND g.is_active = true ${onLobby}
         AND NOT EXISTS (
           SELECT 1 FROM whitelabel_casino_provider_settings pcs
           WHERE pcs.provider_id = g.api_provider_id AND pcs.tenant_id = ${tenant} AND pcs.enabled = false
+        )
+        -- A game the whitelabel (or the Super Admin) switched off is no game on the page.
+        AND NOT EXISTS (
+          SELECT 1 FROM whitelabel_casino_game_settings gs
+          WHERE gs.game_id = g.id AND gs.tenant_id = ${tenant} AND gs.enabled = false
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM whitelabel_casino_game_super_admin_override go
+          WHERE go.tenant_id = ${tenant} AND go.game_id = g.id AND go.disabled = true
         )
     )
   `

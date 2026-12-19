@@ -38,6 +38,11 @@ type Query {
   """
   dashboardOperations(dateRange: DashboardDateRange): DashboardOperations!
   """
+  The Financial tab's Net Position card: the site's money from its start until now, down to one Net
+  figure. All time on purpose, so it takes no period. Admins only; an agent is refused.
+  """
+  dashboardNetPosition: DashboardNetPosition!
+  """
   The Overview's insight cards: the top open events and draws by exposure (empty without
   reporting.exposure:view), the period's biggest bets and winners, and credit agents near their limit.
   Admins only; an agent is refused.

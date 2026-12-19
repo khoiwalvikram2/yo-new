@@ -28,6 +28,9 @@ export const DASHBOARD_KPIS_QUERY = gql`
       casinoGGR
       matkaGGR
       bonusGGR
+      casinoBonusTurnover
+      casinoBonusGGR
+      matkaBonusGGR
       activePlayers
       newPlayers
       totalPlayers
@@ -334,6 +337,56 @@ export const DASHBOARD_DRILLDOWN_QUERY = gql`
       rows { id cells playerId agentId }
       total
       page
+    }
+  }
+`;
+
+/* The Financial tab's Net Position card (owner 2026-12-18): all time, from the site's start until now; no
+   dateRange. Net = deposits − withdrawals − withdrawals in progress − cash and referral balances − agent
+   commission + sharing, credit and direct credit P/L; chips and bonus released are shown but not counted. */
+export const DASHBOARD_NET_POSITION_QUERY = gql`
+  query DashboardNetPosition {
+    dashboardNetPosition {
+      deposits
+      withdrawals
+      withdrawalsInProgress
+      cashBalance
+      referralBalance
+      creditChips
+      bonusReleased
+      bonusCash
+      bonusOtp
+      bonusRollOver
+      bonusOther
+      agentCommission
+      agentCommissionPending
+      sharingPL
+      sharingPending
+      creditPL
+      creditPending
+      directCreditPL
+      net
+      commissionAgents {
+        agentId
+        username
+        total
+        pending
+      }
+      sharingAgents {
+        agentId
+        username
+        total
+        pending
+      }
+      creditAgents {
+        agentId
+        username
+        total
+        pending
+      }
+      leftOut
+      unreadAgents
+      asOf
     }
   }
 `;

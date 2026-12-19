@@ -136,7 +136,8 @@ test('the Casino lobby reads the Casino tab too, everywhere it asks, and leaves 
   }
   // The search box, the lobby total and See All's next pages ask for the same games.
   const sources = ['CasinoSearch.tsx', 'useLobbyTotal.ts', 'CategorySections.tsx'].map(name => fs.readFileSync(file(`src/components/casino/${name}`), 'utf8'));
-  assert.equal((sources[0].match(/liveOnly: true, includeCasinoTab: true/g) || []).length, 2, 'both search requests');
+  // Both search requests, and the provider drawer's list (owner 2026-12-19: only providers with a game here).
+  assert.equal((sources[0].match(/liveOnly: true, includeCasinoTab: true/g) || []).length, 3, 'both search requests and the providers');
   assert.match(sources[0], /getCasinoCategories\(\{ liveOnly: !slotsOnly, slotsOnly, includeCasinoTab: !slotsOnly \}\)/);
   assert.match(sources[1], /\{ liveOnly: true, includeCasinoTab: true \}/);
   assert.match(sources[2], /liveOnly: !slotsOnly, slots: slotsOnly, \.\.\.\(slotsOnly \? \{\} : \{ includeCasinoTab: true \}\)/);
@@ -490,4 +491,23 @@ test('the top band: live tables with a Live badge and Join table, popular slots 
   failed.runEffects();
   await flush();
   assert.equal(failed.render(), '', 'a failed read leaves the band out; the rows below report errors');
+});
+
+// Owner 2026-12-19: the drawer offers only providers with a game on the page, so it asks for its own lobby's:
+// the Live Casino lobby with the Casino tab (as its games), the Slots lobby its slots.
+test('provider drawer: asks for the providers of its own lobby', async () => {
+  const asked = [];
+  const api = {
+    getCasinoCategories: async () => ({ data: [] }),
+    getCasinoProviders: async params => { asked.push(params); return { data: [] }; },
+    getCasinoGames: async () => ({ data: [], meta: { total: 0 } }),
+  };
+  const stubs = { [file('src/components/casino/LobbyTabs.tsx')]: marker('tabs'), [file('src/components/casino/ProviderFilterDrawer.tsx')]: marker('drawer') };
+  for (const slotsOnly of [false, true]) {
+    const search = harness('src/components/casino/CasinoSearch.tsx', { slotsOnly, onProvidersChange() {} }, { api, stubs });
+    search.render();
+    search.runEffects();
+    await flush();
+  }
+  assert.deepEqual(JSON.parse(JSON.stringify(asked)), [{ liveOnly: true, includeCasinoTab: true }, { slotsOnly: true }]);
 });

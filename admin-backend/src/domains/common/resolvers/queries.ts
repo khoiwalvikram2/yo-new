@@ -1042,6 +1042,21 @@ export const commonQueryResolvers = {
     const { getDashboardOperations } = await import('@/services/dashboardOperationsService.js')
     return getDashboardOperations({ tenant }, { dateFrom: text(args?.dateRange?.dateFrom), dateTo: text(args?.dateRange?.dateTo) })
   },
+  // The Financial tab's Net Position card (owner 2026-12-18): the site's money from its start until now, down to one
+  // Net figure. Same gate and tenant resolution as dashboardOperations; it takes no period, being all time.
+  dashboardNetPosition: async (_: any, _args: any, ctx: any) => {
+    if (!hasPermission(ctx?.permissions ?? [], 'overview.dashboard', 'view')) {
+      throw new Error('Forbidden: insufficient permissions to view dashboard')
+    }
+    if (ctx?.user?.type === 'agent') {
+      throw new Error('Forbidden: the dashboard net position is not available to agents')
+    }
+    const directorTenant = getEffectiveTenantForDirector(ctx)
+    const skipFiltering = shouldSkipTenantFiltering(ctx)
+    const tenant = skipFiltering ? undefined : (directorTenant ?? ctx?.tenant ?? ctx?.whitelabel?.id ?? 'default')
+    const { getNetPosition } = await import('@/services/dashboardNetPositionService.js')
+    return getNetPosition({ tenant })
+  },
   // The dashboard's insight cards, one query per tab (Overview, Players, Financial). Same gate and tenant
   // resolution as dashboardOperations; the Overview's risk events also need the exposure permission.
   dashboardInsights: async (_: any, args: any, ctx: any) => {

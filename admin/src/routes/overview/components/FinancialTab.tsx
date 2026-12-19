@@ -13,6 +13,8 @@ import { count, formatShare, periodLabel, ratio, useWholeMoney } from './insight
 import { ColumnChart, SplitBar } from './TabCharts'
 import { DrillButton } from './DrilldownDialog'
 import type { DrillRequest } from './drilldownContext'
+import { NetPositionCard } from './NetPositionCard'
+import { ggrBreakdownLines } from './ggrBreakdown'
 import styles from './DashboardTabs.module.css'
 
 /* The Financial tab's own cards (the owner's redesign, 2026-10-29): the period's money as a statement
@@ -38,6 +40,10 @@ export interface FinancialKpis {
   sportsTurnover?: number
   casinoTurnover?: number
   matkaTurnover?: number
+  /** The GGR Breakdown card (owner 2026-12-19): settled casino bonus-wallet stakes, and bonusGGR by product. */
+  casinoBonusTurnover?: number
+  casinoBonusGGR?: number
+  matkaBonusGGR?: number
   sportsBets?: number
   casinoBets?: number
   matkaBets?: number
@@ -137,6 +143,15 @@ export function FinancialTab({ kpis }: { kpis?: FinancialKpis }) {
   const totalBets = allProducts.reduce((sum, p) => sum + p.bets, 0)
   const products = allProducts.filter((p) => (productsOn as readonly string[]).includes(p.key))
   const dayLabels = days.map(shortDay)
+  const productAccent: Record<string, Accent> = { casino: 'violet', sports: 'blue', matka: 'amber' }
+  const breakdown: Line[] = ggrBreakdownLines(k, productsOn, bonusesOn).map((line) => ({
+    label: line.label,
+    value: line.value,
+    accent: line.kind === 'total' ? (line.value < 0 ? 'rose' : 'green') : line.product ? productAccent[line.product] : 'amber',
+    ...(line.kind === 'wins' || line.kind === 'bonus' ? { minus: true } : {}),
+    ...(line.kind === 'total' ? { total: true } : {}),
+    ...(line.drill ? { drill: line.drill } : {}),
+  }))
 
   return (
     <div className={styles.tab}>
@@ -205,6 +220,16 @@ export function FinancialTab({ kpis }: { kpis?: FinancialKpis }) {
           )}
         </Card>
       </div>
+
+      {/* The client's sheet (owner 2026-12-19): each product's bets and wins, then the bonus-type bets, down to NGR. */}
+      <Card title="NGR Breakdown" sub={`${period} · settled bets, cash and bonus wallet; bets less wins is GGR, less the bonus-type bets NGR`} body="flush">
+        <dl className={styles.statement}>
+          <Statement money={money} lines={breakdown} />
+        </dl>
+      </Card>
+
+      {/* All time, whatever the period above (owner 2026-12-18). */}
+      <NetPositionCard />
 
       <div className={styles.pair}>
         <Card title="Money In & Out" sub={`Per IST day · ${days.length} days`}>

@@ -44,6 +44,8 @@ async function timezoneOf(tenant: string): Promise<string> {
 }
 
 const casinoHouse = sql<number>`COALESCE(SUM(${casinoBets.stake}::numeric - COALESCE(${casinoBets.payout}, ${casinoBets.winAmount}, 0)::numeric), 0)`
+/** The same rounds' stakes: the GGR Breakdown card's casino bets are the cash stakes plus these. */
+const casinoStake = sql<number>`COALESCE(SUM(${casinoBets.stake}::numeric), 0)`
 const matkaHouse = sql<number>`COALESCE(SUM(${matkaBets.betAmount}::numeric - CASE WHEN ${matkaBets.status} = 'won' THEN COALESCE(${matkaBets.actualWin}::numeric, 0) ELSE 0 END), 0)`
 
 function conditions(filter: BonusWalletGgrFilter, tz: string) {
@@ -76,16 +78,16 @@ function conditions(filter: BonusWalletGgrFilter, tz: string) {
 
 const money = (value: unknown) => Number(value ?? 0) || 0
 
-/** The period's bonus-bet GGR, by product. */
+/** The period's bonus-bet GGR, by product, and the settled casino bonus-wallet stakes. */
 export async function getBonusWalletGgrDb(filter: BonusWalletGgrFilter): Promise<BonusWalletGgr> {
   const where = conditions(filter, await timezoneOf(filter.tenant))
   const [[casino], [matka]] = await Promise.all([
-    db.select({ ggr: casinoHouse }).from(casinoBets).where(where.casino),
+    db.select({ ggr: casinoHouse, stake: casinoStake }).from(casinoBets).where(where.casino),
     db.select({ ggr: matkaHouse }).from(matkaBets).where(where.matka),
   ])
   const c = money(casino?.ggr)
   const m = money(matka?.ggr)
-  return { casino: c, matka: m, total: c + m }
+  return { casino: c, matka: m, total: c + m, casinoStake: money(casino?.stake) }
 }
 
 /** The bonus-bet GGR of each day (YYYY-MM-DD in the whitelabel's time zone), for the dashboard's trend points. */

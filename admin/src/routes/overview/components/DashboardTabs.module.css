@@ -229,6 +229,50 @@
   white-space: nowrap;
 }
 
+/* The Net Position card: a line's notes sit under its name; a line Net does not count is muted. */
+.lineNote {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.lineMuted dt,
+.lineMuted .lineBar {
+  opacity: .72;
+}
+
+.lineValue.lineMutedValue {
+  color: var(--ink-3);
+  font-weight: 600;
+}
+
+/* An agent line opens its agents; it reads like the drill-down triggers. */
+.lineLink {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+  text-decoration: underline dotted color-mix(in srgb, currentColor 45%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.lineLink:hover {
+  text-decoration: underline solid currentColor;
+}
+
+.lineLink:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
 /* ---- Tables ---- */
 .scheme {
   color: var(--ink-3);

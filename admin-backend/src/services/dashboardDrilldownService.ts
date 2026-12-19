@@ -119,6 +119,8 @@ const PLAYER_SHORT: DrillColumn[] = [
 
 const minutesSince = (column: SQL, now: Date) => sql`EXTRACT(EPOCH FROM (${now}::timestamptz - ${column})) / 60`
 const periodText = (c: DrillContext) => {
+  // The Net Position card's lists (np_*) run from the site's start, whatever the dashboard's period.
+  if (c.from.getTime() === 0) return 'All time'
   if (!c.windowFromArg) return 'In the selected period'
   const mins = Math.round((c.to.getTime() - c.from.getTime()) / 60_000)
   if (c.arg === 'today') return 'Since midnight IST'
@@ -138,16 +140,19 @@ const after = (arg: string, prefix: string) => (arg.startsWith(prefix) ? arg.sli
 
 /* ---- money ---------------------------------------------------------------------------------------- */
 
-function directDeposits(c: DrillContext): SQL {
+/** `AND <u is a player>` when the list is players only (the Net Position card's), else nothing. */
+const playersOnlyWhere = (playersOnly: boolean) => (playersOnly ? sql`AND ${isPlayer(sql`u`)}` : sql``)
+
+function directDeposits(c: DrillContext, playersOnly = false): SQL {
   return sql`
     SELECT 'request:' || d.id AS row_id, ${PLAYER}, d.amount, d.method::text AS method, COALESCE(d.utr, d.reference_id) AS reference,
       'Request' AS source, COALESCE(d.reviewed_at, d.created_at) AS at
     FROM deposit_requests d JOIN users u ON u.id = d.user_id ${AGENT_OF}
-    WHERE ${inTenant(sql`d.tenant`, c.scope.tenant)} AND d.status::text = 'APPROVED'
+    WHERE ${inTenant(sql`d.tenant`, c.scope.tenant)} AND d.status::text = 'APPROVED' ${playersOnlyWhere(playersOnly)}
       AND COALESCE(d.reviewed_at, d.created_at) >= ${c.from} AND COALESCE(d.reviewed_at, d.created_at) <= ${c.to}`
 }
 
-function manualMoney(c: DrillContext, direction: 'credit' | 'debit'): SQL {
+function manualMoney(c: DrillContext, direction: 'credit' | 'debit', playersOnly = false): SQL {
   const types = direction === 'credit' ? sql`('deposit', 'admin_adjustment')` : sql`('withdrawal', 'admin_adjustment')`
   const notRequest = direction === 'credit' ? sql`AND (le.meta->>'depositRequestId' IS NULL OR le.meta->>'depositRequestId' = '')` : sql``
   return sql`
@@ -155,17 +160,17 @@ function manualMoney(c: DrillContext, direction: 'credit' | 'debit'): SQL {
       'Manual' AS method, COALESCE(le.meta->>'note', le.meta->>'reason') AS reference, 'Manual' AS source, le.created_at AS at
     FROM ledger_entries le JOIN wallets w ON w.id = le.wallet_id JOIN users u ON u.id = w.user_id ${AGENT_OF}
     WHERE ${inTenant(sql`le.tenant`, c.scope.tenant)} AND le.type = ${direction} AND le.meta IS NOT NULL
-      AND le.meta->>'type' IN ${types} ${notRequest}
+      AND le.meta->>'type' IN ${types} ${notRequest} ${playersOnlyWhere(playersOnly)}
       AND le.created_at >= ${c.from} AND le.created_at <= ${c.to}`
 }
 
-function directWithdrawals(c: DrillContext): SQL {
+function directWithdrawals(c: DrillContext, playersOnly = false): SQL {
   return sql`
     SELECT 'request:' || w.id AS row_id, ${PLAYER}, w.amount, ${PAYOUT('pa')} AS method, NULL::text AS reference,
       'Request' AS source, COALESCE(w.reviewed_at, w.created_at) AS at
     FROM withdrawal_requests w JOIN users u ON u.id = w.user_id ${AGENT_OF}
     LEFT JOIN user_payout_accounts pa ON pa.id = w.payout_account_id
-    WHERE ${inTenant(sql`w.tenant`, c.scope.tenant)} AND w.status::text = 'COMPLETED'
+    WHERE ${inTenant(sql`w.tenant`, c.scope.tenant)} AND w.status::text = 'COMPLETED' ${playersOnlyWhere(playersOnly)}
       AND COALESCE(w.reviewed_at, w.created_at) >= ${c.from} AND COALESCE(w.reviewed_at, w.created_at) <= ${c.to}`
 }
 
@@ -916,6 +921,163 @@ SPECS.bonus_paid = {
   page: '/bonus-awards',
 }
 
+/* ---- the GGR Breakdown card (owner 2026-12-19): each product's bets and wins, arg = the product ---- */
+
+/*
+ * A product's settled bets in the period, every wallet (casino: cash, bonus and referral bonus; matka: cash and
+ * bonus; sports: cash only, at the liability, as the Turnover card counts them). ggr_bets lists each player's
+ * stakes, ggr_wins what they were paid back (stake less the house's GGR), so bets less wins is the product's GGR and
+ * the three products together are GGR by player.
+ */
+export const GGR_PRODUCTS = ['sports', 'casino', 'matka'] as const
+const isGgrProduct = (arg: string): arg is (typeof GGR_PRODUCTS)[number] => (GGR_PRODUCTS as readonly string[]).includes(arg)
+const PRODUCT_BETS: Record<(typeof GGR_PRODUCTS)[number], string> = {
+  sports: 'settled sports bets',
+  casino: 'settled casino rounds, cash and bonus wallet',
+  matka: 'settled matka bets, cash and bonus wallet',
+}
+
+function productTotals(c: DrillContext, amount: SQL, having: SQL = sql``): SQL {
+  return sql`
+    SELECT u.id::text AS row_id, ${PLAYER}, g.bets, g.amount
+    FROM (SELECT x.user_id, COUNT(*)::int AS bets, ${amount} AS amount
+          FROM (${allBets(c.scope, c.from, c.to)}) x WHERE x.settled AND x.product = ${c.arg} GROUP BY x.user_id ${having}) g
+    JOIN users u ON u.id = g.user_id ${AGENT_OF}`
+}
+
+SPECS.ggr_bets = {
+  title: 'Bets',
+  subtitle: (c) => `${periodText(c)} · each player's stakes on ${PRODUCT_BETS[c.arg as (typeof GGR_PRODUCTS)[number]]}; the amounts add up to the line`,
+  columns: [
+    ...PLAYER_SHORT,
+    { key: 'bets', label: 'Settled bets', kind: 'count' },
+    { key: 'amount', label: 'Staked', kind: 'money' },
+  ],
+  source: (c) => productTotals(c, sql`SUM(x.stake)`),
+  order: sql`q.amount DESC`,
+}
+SPECS.ggr_wins = {
+  title: 'Wins',
+  subtitle: (c) => `${periodText(c)} · what each player was paid back on ${PRODUCT_BETS[c.arg as (typeof GGR_PRODUCTS)[number]]}; the amounts add up to the line`,
+  columns: [
+    ...PLAYER_SHORT,
+    { key: 'bets', label: 'Settled bets', kind: 'count' },
+    { key: 'amount', label: 'Paid out', kind: 'money' },
+  ],
+  // A player paid nothing back adds nothing to the line, so is no part of it.
+  source: (c) => productTotals(c, sql`SUM(x.stake - x.house_all)`, sql`HAVING SUM(x.stake - x.house_all) <> 0`),
+  order: sql`q.amount DESC`,
+}
+
+/* ---- the Net Position card (owner 2026-12-18): all time, players only; each list adds up to its line ---- */
+
+/*
+ * getDashboardDrilldown runs every np_* kind from the epoch to now, whatever the dashboard's period, and the
+ * predicates are dashboardNetPositionReads.ts's own, so a list's amounts add up to the card's line. Staff
+ * accounts (any user_roles row) are left out of every list.
+ */
+const CASH_PLAYERS = sql`u.player_type::text IN ('REGULAR', 'SHARING_AGENT_PLAYER', 'COMMISSION_AGENT_PLAYER')`
+
+/** Players' wallets in the scope, one row per wallet whose `column` is not 0, as `<key>`. */
+function npWalletRows(c: DrillContext, column: 'cash' | 'referral_balance', key: string, players: SQL): SQL {
+  return sql`
+    SELECT w.id::text AS row_id, ${PLAYER}, w.${sql.raw(column)} AS ${sql.raw(key)}
+    FROM wallets w JOIN users u ON u.id = w.user_id ${AGENT_OF}
+    WHERE ${inTenant(sql`w.tenant`, c.scope.tenant)} AND w.tenant = u.tenant AND ${isPlayer(sql`u`)} AND ${players}
+      AND w.${sql.raw(column)} <> 0`
+}
+
+SPECS.np_deposits = {
+  title: 'Deposits',
+  subtitle: (c) => `${periodText(c)} · approved requests and admin credits, players only`,
+  columns: MONEY_COLUMNS,
+  source: (c) => sql`${directDeposits(c, true)} UNION ALL ${manualMoney(c, 'credit', true)}`,
+  order: sql`q.at DESC`,
+  page: '/payments/deposits',
+}
+SPECS.np_withdrawals = {
+  title: 'Withdrawals',
+  subtitle: (c) => `${periodText(c)} · completed requests and admin debits, players only`,
+  columns: MONEY_COLUMNS,
+  source: (c) => sql`${directWithdrawals(c, true)} UNION ALL ${manualMoney(c, 'debit', true)}`,
+  order: sql`q.at DESC`,
+  page: '/payments/withdrawal-requests',
+}
+SPECS.np_withdrawals_in_progress = {
+  title: 'Withdrawals in progress',
+  subtitle: (c) => `${periodText(c)} · requests waiting or being paid now; the money has already left the player's wallet`,
+  columns: [
+    ...PLAYER_COLUMNS,
+    { key: 'amount', label: 'Amount', kind: 'money' },
+    { key: 'status', label: 'Status', kind: 'status' },
+    { key: 'account', label: 'Pay to', kind: 'text' },
+    { key: 'requested', label: 'Requested', kind: 'datetime' },
+  ],
+  source: (c) => sql`
+    SELECT w.id::text AS row_id, ${PLAYER}, w.amount, w.status::text AS status, ${PAYOUT('pa')} AS account, w.created_at AS requested
+    FROM withdrawal_requests w JOIN users u ON u.id = w.user_id ${AGENT_OF}
+    LEFT JOIN user_payout_accounts pa ON pa.id = w.payout_account_id
+    WHERE ${inTenant(sql`w.tenant`, c.scope.tenant)} AND w.status::text IN ('PENDING', 'PROCESSING') AND ${isPlayer(sql`u`)}`,
+  order: sql`q.requested ASC`,
+  page: '/payments/withdrawal-requests',
+}
+SPECS.np_cash = {
+  title: "Players' cash balance",
+  subtitle: (c) => `${periodText(c)} · cash in cash players' wallets now (credit players' chips are a line of their own)`,
+  columns: [...PLAYER_COLUMNS, { key: 'cash', label: 'Cash', kind: 'money' }],
+  source: (c) => npWalletRows(c, 'cash', 'cash', CASH_PLAYERS),
+  order: sql`q.cash DESC`,
+}
+SPECS.np_referral = {
+  title: "Players' referral balance",
+  subtitle: (c) => `${periodText(c)} · referral earnings cash players can still move to cash`,
+  columns: [...PLAYER_COLUMNS, { key: 'referral', label: 'Referral balance', kind: 'money' }],
+  source: (c) => npWalletRows(c, 'referral_balance', 'referral', CASH_PLAYERS),
+  order: sql`q.referral DESC`,
+}
+SPECS.np_chips = {
+  title: "Credit players' chips",
+  subtitle: (c) => `${periodText(c)} · chips credit players hold now; not counted in Net`,
+  columns: [...PLAYER_COLUMNS, { key: 'chips', label: 'Chips', kind: 'money' }],
+  source: (c) => npWalletRows(c, 'cash', 'chips', sql`u.player_type::text IN ${CREDIT_TYPES}`),
+  order: sql`q.chips DESC`,
+}
+SPECS.np_bonus = {
+  title: 'Bonus released',
+  subtitle: (c) => `${periodText(c)} · completed bonus awards; not counted in Net`,
+  columns: [
+    ...PLAYER_SHORT,
+    { key: 'type', label: 'Type', kind: 'text' },
+    { key: 'amount', label: 'Amount', kind: 'money' },
+    { key: 'awarded', label: 'Awarded', kind: 'datetime' },
+  ],
+  source: (c) => sql`
+    SELECT b.id::text AS row_id, ${PLAYER},
+      CASE b.distribution_type::text WHEN 'instant_cash' THEN 'Cash bonus' WHEN 'instant_otp' THEN 'OTP'
+        WHEN 'roll_over' THEN 'Bonus' ELSE 'Other' END AS type,
+      b.amount, b.awarded_at AS awarded
+    FROM bonus_awards b JOIN users u ON u.id = b.user_id ${AGENT_OF}
+    WHERE ${inTenant(sql`u.tenant`, c.scope.tenant)} AND b.status::text = 'completed' AND ${isPlayer(sql`u`)}`,
+  order: sql`q.awarded DESC`,
+  page: '/bonus-awards',
+}
+SPECS.np_direct_credit = {
+  title: 'Direct credit players P/L',
+  subtitle: (c) => `${periodText(c)} · settled bets of credit players under no agent; the house's gain (+) or loss (−); settled outside the system`,
+  columns: [
+    ...PLAYER_SHORT,
+    { key: 'bets', label: 'Bets', kind: 'count' },
+    { key: 'ggr', label: 'House P/L', kind: 'money' },
+  ],
+  source: (c) => sql`
+    SELECT u.id::text AS row_id, ${PLAYER}, g.bets, g.ggr
+    FROM (SELECT x.user_id, COUNT(*)::int AS bets, SUM(x.house_all) AS ggr FROM (${allBets(c.scope, c.from, c.to)}) x
+          WHERE x.settled GROUP BY x.user_id) g
+    JOIN users u ON u.id = g.user_id ${AGENT_OF}
+    WHERE ${inTenant(sql`u.tenant`, c.scope.tenant)} AND u.player_type::text = 'WHITELABEL_CREDIT' AND ${isPlayer(sql`u`)}`,
+  order: sql`ABS(q.ggr) DESC`,
+}
+
 export const DRILL_KINDS = Object.keys(SPECS)
 
 const MAX_LIMIT = 100
@@ -940,6 +1102,9 @@ export async function getDashboardDrilldown(
   if (!spec) throw new Error(`dashboardDrilldown: unknown kind "${input.kind}"`)
   const arg = (input.arg ?? '').trim()
   if (input.kind === 'agent_players' && !/^[0-9a-f-]{36}$/i.test(arg)) throw new Error('dashboardDrilldown: agent_players needs an agent id')
+  if ((input.kind === 'ggr_bets' || input.kind === 'ggr_wins') && !isGgrProduct(arg)) {
+    throw new Error(`dashboardDrilldown: ${input.kind} needs a product (${GGR_PRODUCTS.join(', ')})`)
+  }
   const refusal = drilldownRefusal(input.kind, arg, scope.modulesOff)
   if (refusal) throw new Error(refusal)
 
@@ -948,7 +1113,12 @@ export async function getDashboardDrilldown(
   let to = input.dateTo && !isNaN(Date.parse(input.dateTo)) ? new Date(input.dateTo) : now
   let windowFromArg = false
   const mins = after(arg, 'mins:')
-  if (mins && Number(mins) > 0) {
+  if (input.kind.startsWith('np_')) {
+    // The Net Position card is all time: from the site's start until now, whatever the dashboard's period.
+    from = new Date(0)
+    to = now
+    windowFromArg = true
+  } else if (mins && Number(mins) > 0) {
     from = new Date(now.getTime() - Math.min(Number(mins), 525_600) * 60_000)
     to = now
     windowFromArg = true

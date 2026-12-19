@@ -16,6 +16,11 @@ const KIND_MODULES: Record<string, AdminModule[]> = {
   credit_players: ['agents'],
   bonus_awards: ['bonuses'],
   bonus_paid: ['bonuses'],
+  // The Net Position card's lists: the bonus list is the bonuses module's; credit players are the agents
+  // module's, as credit_players is. Its money lists (deposits, withdrawals, balances) belong to no switch.
+  np_bonus: ['bonuses'],
+  np_chips: ['agents'],
+  np_direct_credit: ['agents'],
 }
 
 /** The `bets` kind's product-specific args (dashboardDrilldownService's betFilter). */
@@ -29,6 +34,11 @@ function betsArgModules(arg: string): AdminModule[] {
 /** The modules a drilldown belongs to; empty when no single switch decides it. */
 export function drilldownModules(kind: string, arg: string | null | undefined): AdminModule[] {
   if (kind === 'bets') return betsArgModules((arg ?? '').trim())
+  // The GGR Breakdown card's lists (owner 2026-12-19): the arg is the product, and its module decides.
+  if (kind === 'ggr_bets' || kind === 'ggr_wins') {
+    const product = (arg ?? '').trim()
+    return product === 'sports' || product === 'casino' || product === 'matka' ? [product] : []
+  }
   return KIND_MODULES[kind] ?? []
 }
 

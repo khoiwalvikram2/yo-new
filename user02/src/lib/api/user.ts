@@ -625,15 +625,23 @@ export async function getCasinoCategories(params?: { liveOnly?: boolean; slotsOn
   )
 }
 
-export async function getCasinoProviders(params?: { category?: string; liveOnly?: boolean }) {
+/**
+ * The provider drawer's list. With a lobby (liveOnly + includeCasinoTab, or slotsOnly) only providers with a game on
+ * that lobby (owner 2026-12-19); with none (the home page's showcase) every provider with a game. The lobby arguments
+ * are sent only when asked for: a backend without them rejects the whole query.
+ */
+export async function getCasinoProviders(params?: { category?: string; liveOnly?: boolean; slotsOnly?: boolean; includeCasinoTab?: boolean }) {
+  const lobby = params?.slotsOnly === true || params?.includeCasinoTab === true
   return mapResponse<Array<{ name: string; slug: string | null }>>(
     graphqlRequest(
       `
-        query CasinoProviders($category: String, $liveOnly: Boolean) {
-          casinoProviders(category: $category, liveOnly: $liveOnly) { meta { code message } data { name slug } }
+        query CasinoProviders($category: String, $liveOnly: Boolean${lobby ? ', $slotsOnly: Boolean, $includeCasinoTab: Boolean' : ''}) {
+          casinoProviders(category: $category, liveOnly: $liveOnly${lobby ? ', slotsOnly: $slotsOnly, includeCasinoTab: $includeCasinoTab' : ''}) { meta { code message } data { name slug } }
         }
       `,
-      { category: params?.category, liveOnly: params?.liveOnly }
+      lobby
+        ? { category: params?.category, liveOnly: params?.liveOnly, slotsOnly: params?.slotsOnly, includeCasinoTab: params?.includeCasinoTab }
+        : { category: params?.category, liveOnly: params?.liveOnly }
     ),
     'casinoProviders'
   )

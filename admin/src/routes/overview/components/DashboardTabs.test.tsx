@@ -184,6 +184,41 @@ describe('Dashboard tabs', () => {
     assert.deepEqual(opened, [{ title: 'Bonus bets', kind: 'bonus_ggr' }])
   })
 
+  test('Financial: NGR Breakdown, the client\'s sheet: bets, wins, bonus-type bets down to NGR (owner 2026-12-19)', () => {
+    useDashboardStore.setState({ getDateRangeForQuery: () => ({ dateFrom: '2026-10-22T18:30:00.000Z', dateTo: '2026-10-29T18:29:59.999Z' }) } as never)
+    const opened: DrillRequest[] = []
+    mount(
+      <DrilldownContext.Provider value={(request) => { opened.push(request) }}>
+        <FinancialTab kpis={{
+          ggr: 300, ngr: 240, bonusGGR: 60, casinoTurnover: 1000, casinoBonusTurnover: 300, casinoGGR: 150, casinoBonusGGR: 50,
+          sportsTurnover: 800, sportsGGR: 60, matkaTurnover: 400, matkaGGR: 30, matkaBonusGGR: 10,
+        }} />
+      </DrilldownContext.Provider>,
+    )
+    const card = screen.getByRole('region', { name: 'NGR Breakdown' })
+    const lines = [...card.querySelectorAll('dl > div')].map((line) => [line.querySelector('dt')?.textContent, line.querySelector('dd:last-child')?.textContent])
+    assert.deepEqual(lines, [
+      ['Total Casino Bets (Cash + All Bonus Type)', 'INR 1300'],
+      ['Total Sports Bets', 'INR 800'],
+      ['Total Matka Bets (Cash + Bonus)', 'INR 400'],
+      ['Total Casino Wins', '− INR 1100'],
+      ['Total Sports Wins', '− INR 740'],
+      ['Total Matka Wins', '− INR 360'],
+      ['All Bonus Type Bets', '− INR 60'],
+      ['Net Gaming Revenue (NGR)', 'INR 240'],
+    ])
+    fireEvent.click(within(card).getByRole('button', { name: 'Total Casino Bets (Cash + All Bonus Type)' }))
+    fireEvent.click(within(card).getByRole('button', { name: 'Total Matka Wins' }))
+    fireEvent.click(within(card).getByRole('button', { name: 'All Bonus Type Bets' }))
+    fireEvent.click(within(card).getByRole('button', { name: 'Net Gaming Revenue (NGR)' }))
+    assert.deepEqual(opened, [
+      { title: 'Total Casino Bets (Cash + All Bonus Type)', kind: 'ggr_bets', arg: 'casino' },
+      { title: 'Total Matka Wins', kind: 'ggr_wins', arg: 'matka' },
+      { title: 'All Bonus Type Bets', kind: 'bonus_ggr' },
+      { title: 'NGR', kind: 'net_ggr' },
+    ])
+  })
+
   test('Agents: network, commission by domain, leaderboard and the root credit agents on chips', async () => {
     chipDownlineAsks = []
     mount(<AgentsTab />)

@@ -275,10 +275,16 @@ export const userAppQueryResolvers = {
     const data = await getCasinoCategoriesList({ tenant: ctx.auth.requestTenant, liveOnly: args.liveOnly, slotsOnly: args.slotsOnly, includeCasinoTab: args.includeCasinoTab })
     return { meta: metaOk(), data }
   },
-  casinoProviders: async (_: unknown, __: unknown, ctx: ResolverContext) => {
+  // The lobby the drawer sits on, as casinoCategories takes it: only providers with a game on that page (owner
+  // 2026-12-19). No lobby (the home page's showcase) lists every provider with a game.
+  casinoProviders: async (_: unknown, args: { liveOnly?: boolean; slotsOnly?: boolean; includeCasinoTab?: boolean }, ctx: ResolverContext) => {
     const flags = await getWhitelabelFeatureFlags(ctx.auth.requestTenant, ctx.auth.userId || undefined)
     if (!flags.casinoEnabled) return { meta: metaOk(), data: [] }
-    const data = await getCasinoProvidersList(ctx.auth.requestTenant)
+    const data = await getCasinoProvidersList(ctx.auth.requestTenant, {
+      slots: !args.liveOnly && args.slotsOnly === true,
+      liveOnly: args.liveOnly === true,
+      includeCasinoTab: args.includeCasinoTab === true,
+    })
     return { meta: metaOk(), data }
   },
   casinoSummary: async (_: unknown, args: { input?: { limit?: number; slots?: boolean; liveOnly?: boolean; includeCasinoTab?: boolean; provider?: string; providers?: string[] } }, ctx: ResolverContext) => {

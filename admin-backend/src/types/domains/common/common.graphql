@@ -64,6 +64,11 @@ type OverviewKPIs {
   matkaGGR: Float!
   # GGR on bonus-wallet bets (casino bonus / referral bonus, matka bonus): ggr = the product lines + this, ngr = the product lines.
   bonusGGR: Float!
+  # The GGR Breakdown card (owner 2026-12-19): settled casino bonus-wallet stakes (casino bets = casinoTurnover + this),
+  # and bonusGGR by product (casino GGR = casinoGGR + casinoBonusGGR, matka GGR = matkaGGR + matkaBonusGGR).
+  casinoBonusTurnover: Float!
+  casinoBonusGGR: Float!
+  matkaBonusGGR: Float!
   activePlayers: Int!
   newPlayers: Int!
   totalPlayers: Int!
@@ -387,6 +392,53 @@ type SeasonalityData {
   peakMonth: String!
   lowMonth: String!
   volatility: Float!
+}
+
+"""
+One root agent's line in the Net Position card, house view: commission is a cost; SHARING and CREDIT
+are + when the agent pays the house and − when the house pays the agent. pending is the part of total
+the Settlement Center has not settled yet.
+"""
+type DashboardNetPositionAgent {
+  agentId: ID!
+  username: String!
+  total: Float!
+  pending: Float!
+}
+
+"""
+The Financial tab's Net Position card (owner 2026-12-18), all time, in the whitelabel's currency (in
+"All whitelabels", the platform's, with leftOut naming any whitelabel that could not be read).
+net = deposits − withdrawals − withdrawalsInProgress − cashBalance − referralBalance − agentCommission
++ sharingPL + creditPL + directCreditPL. creditChips and bonusReleased are shown, never counted.
+"""
+type DashboardNetPosition {
+  deposits: Float!
+  withdrawals: Float!
+  withdrawalsInProgress: Float!
+  cashBalance: Float!
+  referralBalance: Float!
+  creditChips: Float!
+  bonusReleased: Float!
+  bonusCash: Float!
+  bonusOtp: Float!
+  bonusRollOver: Float!
+  bonusOther: Float!
+  agentCommission: Float!
+  agentCommissionPending: Float!
+  sharingPL: Float!
+  sharingPending: Float!
+  creditPL: Float!
+  creditPending: Float!
+  directCreditPL: Float!
+  net: Float!
+  commissionAgents: [DashboardNetPositionAgent!]!
+  sharingAgents: [DashboardNetPositionAgent!]!
+  creditAgents: [DashboardNetPositionAgent!]!
+  leftOut: [String!]!
+  "Agents whose settlement read failed, as \"name (Scheme)\" (core mode: \"Whitelabel: name (Scheme)\"); their line leaves them out."
+  unreadAgents: [String!]!
+  asOf: String!
 }
 
 """

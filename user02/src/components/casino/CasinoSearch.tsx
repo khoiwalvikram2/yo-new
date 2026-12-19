@@ -81,7 +81,9 @@ export default function CasinoSearch({
       try {
         const [catRes, provRes] = await Promise.all([
           getCasinoCategories({ liveOnly: !slotsOnly, slotsOnly, includeCasinoTab: !slotsOnly }),
-          getCasinoProviders({ liveOnly: !slotsOnly }),
+          // Only the providers with a game on this lobby (owner 2026-12-19), read as its games are. A backend
+          // without the lobby arguments rejects the query: the drawer is then empty, and the category icons stay.
+          getCasinoProviders(slotsOnly ? { slotsOnly: true } : { liveOnly: true, includeCasinoTab: true }).catch(() => ({ data: [] })),
         ])
         if (cancelled) return
         const catData = (catRes as any)?.data ?? []

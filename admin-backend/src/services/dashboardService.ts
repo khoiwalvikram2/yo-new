@@ -58,6 +58,11 @@ export interface DashboardKPIs {
   matkaGGR: number;
   /** GGR on bonus-wallet bets (owner 2026-12-14): ggr = the three product lines (cash) + this; ngr = the product lines. */
   bonusGGR: number;
+  /** The GGR Breakdown card (owner 2026-12-19): settled casino bonus-wallet stakes; casino bets = casinoTurnover + this. */
+  casinoBonusTurnover: number;
+  /** bonusGGR by product: casino GGR = casinoGGR + casinoBonusGGR, matka GGR = matkaGGR + matkaBonusGGR. */
+  casinoBonusGGR: number;
+  matkaBonusGGR: number;
   activePlayers: number;
   newPlayers: number;
   totalPlayers: number;
@@ -459,6 +464,9 @@ async function readWhitelabelKPIs(
     casinoGGR: split.casinoGGR,
     matkaGGR: split.matkaGGR,
     bonusGGR: split.bonusGGR,
+    casinoBonusTurnover: bonusGgr.casinoStake || 0,
+    casinoBonusGGR: bonusGgr.casino || 0,
+    matkaBonusGGR: bonusGgr.matka || 0,
     activePlayers: playerStats.activePlayers || 0,
     newPlayers: playerStats.newPlayers || 0,
     totalPlayers: playerStats.totalPlayers || 0,
@@ -714,6 +722,9 @@ export async function getDashboardKPIs(
     casinoGGR: safeNumber(casinoGGR),
     matkaGGR: safeNumber(matkaGGR),
     bonusGGR: safeNumber(bonusGGR),
+    casinoBonusTurnover: safeNumber(bonusGgr.casinoStake || 0),
+    casinoBonusGGR: safeNumber(bonusGgr.casino),
+    matkaBonusGGR: safeNumber(bonusGgr.matka),
     activePlayers: Math.floor(safeNumber(playerStats.activePlayers)),
     newPlayers: Math.floor(safeNumber(playerStats.newPlayers)),
     totalPlayers: Math.floor(safeNumber(playerStats.totalPlayers)),

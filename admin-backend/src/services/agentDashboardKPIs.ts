@@ -52,7 +52,7 @@ export interface AgentDashboardDeps {
   matkaKPIs(filter: Record<string, unknown>): Promise<DomainKpis>
   bonusKPIs(filter: Record<string, unknown>): Promise<{ totalRedeemed: number }>
   /** GGR on the agent's players' bonus-wallet bets (bonusWalletGgrRepo). */
-  bonusWalletGgr(filter: Record<string, unknown>): Promise<{ casino: number; matka: number; total: number }>
+  bonusWalletGgr(filter: Record<string, unknown>): Promise<{ casino: number; matka: number; total: number; casinoStake?: number }>
   moneyTotals(scope: AgentDashboardScope, dateFrom: Date, dateTo: Date): Promise<MoneyTotals>
   playerTotals(scope: AgentDashboardScope, dateFrom: Date, dateTo: Date): Promise<PlayerTotals>
 }
@@ -225,7 +225,7 @@ export async function getAgentDashboardKPIs(
     deps.bonusKPIs(filter).catch(() => ({ totalRedeemed: 0 })),
     deps.moneyTotals(scope, dateFrom, dateTo).catch(() => ({ depositVolume: 0, depositCount: 0, withdrawalVolume: 0, withdrawalCount: 0 })),
     deps.playerTotals(scope, dateFrom, dateTo).catch(() => ({ totalPlayers: 0, newPlayers: 0, activePlayers: 0 })),
-    deps.bonusWalletGgr(filter).catch(() => ({ casino: 0, matka: 0, total: 0 })),
+    deps.bonusWalletGgr(filter).catch(() => ({ casino: 0, matka: 0, total: 0, casinoStake: 0 })),
   ])
 
   const n = (v: unknown) => {
@@ -274,6 +274,10 @@ export async function getAgentDashboardKPIs(
     casinoGGR,
     matkaGGR,
     bonusGGR,
+    // The GGR Breakdown card (owner 2026-12-19), from the same bonus-wallet read.
+    casinoBonusTurnover: n(bonusGgr.casinoStake),
+    casinoBonusGGR: n(bonusGgr.casino),
+    matkaBonusGGR: n(bonusGgr.matka),
     activePlayers,
     newPlayers,
     totalPlayers,

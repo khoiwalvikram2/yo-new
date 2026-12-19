@@ -60,3 +60,20 @@ describe('getDashboardDrilldown refuses before reading anything', () => {
     await assert.rejects(getDashboardDrilldown({ tenant: 'wl', modulesOff: ['bonuses'] }, { kind: 'bonus_paid' }), { message: 'Bonuses are switched off for this site.' })
   })
 })
+
+describe('the GGR Breakdown card\'s lists (owner 2026-12-19): ggr_bets / ggr_wins, arg = the product', () => {
+  it('belong to the product\'s module', () => {
+    for (const kind of ['ggr_bets', 'ggr_wins']) {
+      assert.deepEqual(drilldownModules(kind, 'sports'), ['sports'], kind)
+      assert.deepEqual(drilldownModules(kind, 'casino'), ['casino'], kind)
+      assert.deepEqual(drilldownModules(kind, 'matka'), ['matka'], kind)
+    }
+  })
+
+  it('are refused for a switched-off product, and for a product that is not one, before reading anything', async () => {
+    const { getDashboardDrilldown } = await import('./dashboardDrilldownService.js')
+    await assert.rejects(getDashboardDrilldown({ tenant: 'wl', modulesOff: ['matka'] }, { kind: 'ggr_wins', arg: 'matka' }), { message: 'Matka is switched off for this site.' })
+    await assert.rejects(getDashboardDrilldown({ tenant: 'wl' }, { kind: 'ggr_bets', arg: 'poker' }), { message: /ggr_bets needs a product/ })
+    await assert.rejects(getDashboardDrilldown({ tenant: 'wl' }, { kind: 'ggr_wins' }), { message: /ggr_wins needs a product/ })
+  })
+})

@@ -369,3 +369,22 @@ test('pages: lobby layout and stylesheets, no banner, a hidden page title; neutr
     assert.doesNotMatch(fs.readFileSync(file(`src/components/casino/${component}.tsx`), 'utf8'), /text-white/, component);
   }
 });
+
+// Owner 2026-12-19: the drawer offers only providers with a game on the page, so it asks for its own lobby's:
+// the Live Casino lobby with the Casino tab (as its games), the Slots lobby its slots.
+test('provider drawer: asks for the providers of its own lobby', async () => {
+  const asked = [];
+  const api = {
+    getCasinoCategories: async () => ({ data: [] }),
+    getCasinoProviders: async params => { asked.push(params); return { data: [] }; },
+    getCasinoGames: async () => ({ data: [], meta: { total: 0 } }),
+  };
+  const stubs = { [file('src/components/casino/LobbyTabs.tsx')]: marker('tabs'), [file('src/components/casino/ProviderFilterDrawer.tsx')]: marker('drawer') };
+  for (const slotsOnly of [false, true]) {
+    const search = harness('src/components/casino/CasinoSearch.tsx', { slotsOnly, onProvidersChange() {} }, { api, stubs });
+    search.render();
+    search.runEffects();
+    await flush();
+  }
+  assert.deepEqual(JSON.parse(JSON.stringify(asked)), [{ liveOnly: true, includeCasinoTab: true }, { slotsOnly: true }]);
+});

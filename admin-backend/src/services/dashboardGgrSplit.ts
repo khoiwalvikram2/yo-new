@@ -8,6 +8,8 @@ export interface BonusWalletGgr {
   casino: number
   matka: number
   total: number
+  /** The settled casino bonus-wallet stakes, for the GGR Breakdown card's casino bets (the period read only). */
+  casinoStake?: number
 }
 
 export const NO_BONUS_GGR: BonusWalletGgr = { casino: 0, matka: 0, total: 0 }

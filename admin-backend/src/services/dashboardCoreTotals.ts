@@ -123,7 +123,8 @@ export function scaled<T extends object>(value: T, factor: number, keys: Readonl
 /** The KPI figures that are money, converted; every other number is a count, a rate or a derived figure. */
 const KPI_MONEY = [
   'turnover', 'sportsTurnover', 'casinoTurnover', 'matkaTurnover', 'ggr', 'ngr', 'liquidity', 'exposure',
-  'totalDeposits', 'totalWithdrawals', 'netDeposits', 'sportsGGR', 'casinoGGR', 'matkaGGR', 'bonusGGR', 'agentCommission',
+  'totalDeposits', 'totalWithdrawals', 'netDeposits', 'sportsGGR', 'casinoGGR', 'matkaGGR', 'bonusGGR',
+  'casinoBonusTurnover', 'casinoBonusGGR', 'matkaBonusGGR', 'agentCommission',
   'bonusPayouts', 'totalSettlement', 'liveSettlement', 'liveCommission', 'totalCommission', 'ftd',
 ] as const satisfies ReadonlyArray<keyof DashboardKPIs>
 const KPI_COUNTS = [
