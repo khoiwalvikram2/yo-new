@@ -21,7 +21,7 @@
  *   - Casino settings: whitelabel_casino_*, casino_categories, casino_provider_vendor_shares,
  *     casino_game_bundles, game_groups
  *   - Business config: payments (whitelabel_payment_methods, whitelabel_pg_settings, otp_providers),
- *     sports (sports_settings, league_settings, event_settings, sports_auto_configs),
+ *     sports (sports_settings, league_settings, event_settings, sports_auto_configs, sports_auto_results = Auto Results toggles),
  *     matka rules/rates (matka_bid_rules, matka_default_rates), VIP tiers (vip_tiers + children),
  *     promotions, bonus_campaigns, referral programs (referral_programs/rules/budgets/coupons),
  *     risk (risk_config, automation_rules)
@@ -179,7 +179,7 @@ const WIPE: Wipe[] = [
   { table: 'settlements',                   col: 'tenant' },
   // -- game results / draws (matka market children before matkas, handled as a special step) --
   { table: 'sports_results',                col: 'tenant' },
-  { table: 'sports_auto_results',           col: 'tenant' },
+  // sports_auto_results is NOT here: it is the Auto Results Settings toggles, not result data (2026-12-19).
   { table: 'sports_auto_runs',              col: 'tenant' },
   { table: 'matka_results',                 col: 'tenant' },
   { table: 'matka_result_schedules',        col: 'tenant' },
