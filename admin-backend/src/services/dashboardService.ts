@@ -200,13 +200,18 @@ export async function computeWhitelabelGrossCommissionByRootAgent(
   unread?: UnreadParts,
 ): Promise<Array<{ agentId: string; amount: number }>> {
   const agentsRepo = new AgentsRepo();
-  const rootAgentIds = await agentsRepo.listRootAgentIds(tenant);
-  if (rootAgentIds.length === 0) return [];
+  const allRootIds = await agentsRepo.listRootAgentIds(tenant);
+  if (allRootIds.length === 0) return [];
 
   // Share hierarchy, effective rate rows and grouped bets inside this request.
   // Root selection/order, tally, carry and gross commission maths stay in the
   // existing commission engine. A later refresh creates a fresh reader.
   const tenantAgents = await agentsRepo.list(tenant);
+  // COMMISSION trees only (2026-12-19): a CREDIT or SHARING root's tree earns no commission (an agent's parent has
+  // its scheme), so it adds 0; asking the engine threw "Agent is not on commission scheme" and left the whitelabel out.
+  const commissionIds = new Set(tenantAgents.filter((agent) => agent.schemeType === 'COMMISSION').map((agent) => agent.id));
+  const rootAgentIds = allRootIds.filter((agentId) => commissionIds.has(agentId));
+  if (rootAgentIds.length === 0) return [];
   const commissionService = await createCommissionReportCalculator(tenant, tenantAgents);
 
   const summaries = await Promise.all(
