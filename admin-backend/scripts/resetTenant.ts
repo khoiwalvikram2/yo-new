@@ -11,8 +11,9 @@
  *     whitelabel creation, so we keep them.
  *   - All agents (COMMISSION, SHARING, CREDIT) + every agent_* child (cascade).
  *   - Wallets, ledgers, bets (sports/casino/matka), deposits/withdrawals, bonuses awarded,
- *     settlements, commission, credit ledger, sessions, notifications, audit, approvals,
- *     referral activity, reporting snapshots, game results/draws.
+ *     settlements, commission, credit ledger (except the whitelabel's first ALLOCATION row), chip ledger,
+ *     sessions, notifications, audit, approvals, referral activity, reporting snapshots, game results/draws,
+ *     casino callback logs, PGA rounds, WeLivePay payouts, AI chats, CRM player records.
  *
  * WHAT IS KEPT (the tenant's setup + configuration, so it stays usable):
  *   - whitelabels row (credit RESET, see below), whitelabel_sharing_config
@@ -24,6 +25,7 @@
  *     matka rules/rates (matka_bid_rules, matka_default_rates), VIP tiers (vip_tiers + children),
  *     promotions, bonus_campaigns, referral programs (referral_programs/rules/budgets/coupons),
  *     risk (risk_config, automation_rules)
+ *   - CRM setup: crm_users/credentials/roles/books/tags/segments/settings; support chat settings + staff presence
  *
  * CREDIT RESET (matches a just-created whitelabel):
  *   credit_limit     = original allocation (first ALLOCATION ledger row; or --limit override)
@@ -89,6 +91,10 @@ if (limitOverride != null && (Number.isNaN(limitOverride) || limitOverride < 0))
  * transaction starts, so the transaction itself only runs known-good statements.
  */
 type Wipe = { table: string; col?: string; where?: string }
+/** The whitelabel's first ALLOCATION ledger row (written by createWhitelabel), $1 = tenant. */
+const FIRST_ALLOCATION_SQL =
+  `SELECT id FROM agent_credit_ledger WHERE tenant_id=$1 AND transaction_type='ALLOCATION' AND to_entity_type='whitelabel'
+    ORDER BY created_at ASC, id ASC LIMIT 1`
 const WIPE: Wipe[] = [
   // -- bets, sessions, patterns (NO ACTION FKs to users -> must go before users) --
   { table: 'sports_bets',                   col: 'tenant' },
@@ -107,6 +113,8 @@ const WIPE: Wipe[] = [
   { table: 'ledger_entries',                col: 'tenant' },
   { table: 'wallets',                       col: 'tenant' },
   // -- deposits / withdrawals / payouts --
+  // welivepay_payouts.withdrawal_request_id -> withdrawal_requests is NO ACTION: one payout row made the whole reset roll back.
+  { table: 'welivepay_payouts',             col: 'tenant' },
   { table: 'withdrawal_requests',           col: 'tenant' },
   { table: 'deposit_requests',              col: 'tenant' },
   { table: 'user_payout_accounts',          col: 'tenant' },
@@ -132,6 +140,31 @@ const WIPE: Wipe[] = [
   { table: 'casino_recent',                 col: 'tenant' },
   { table: 'notifications',                 col: 'tenant' },
   { table: 'casino_game_bet_settings',      col: 'tenant_id' },
+  // -- newer per-tenant data with no FK to users/agents: nothing cascaded them, so they were left behind --
+  { table: 'credit_chip_ledger',            col: 'tenant_id' },
+  { table: 'casino_callback_idempotency',   col: 'tenant' },
+  { table: 'casino_callback_rejections',    col: 'tenant' },
+  { table: 'pga_transactions',              col: 'tenant' },
+  { table: 'pga_sessions',                  col: 'tenant' },
+  { table: 'vip_audit',                     col: 'tenant' },
+  { table: 'ai_action_proposals',           col: 'tenant' },
+  { table: 'ai_messages',                   col: 'tenant' },
+  { table: 'ai_conversations',              col: 'tenant' },
+  // -- CRM player records (CRM users, books, roles, tags, segments and settings are KEPT) --
+  { table: 'crm_exclusion_register',        col: 'tenant' },              // RESTRICT -> crm_player_rg_flags
+  { table: 'crm_task_escalations',          col: 'tenant' },
+  { table: 'crm_task_events',               col: 'tenant' },
+  { table: 'crm_contact_attempts',          col: 'tenant' },              // NO ACTION -> crm_tasks
+  { table: 'crm_tasks',                     col: 'tenant' },
+  { table: 'crm_player_tags',               col: 'tenant' },
+  { table: 'crm_player_notes',              col: 'tenant' },
+  { table: 'crm_player_rg_flags',           col: 'tenant' },
+  { table: 'crm_player_consents',           col: 'tenant' },
+  { table: 'crm_consent_events',            col: 'tenant' },
+  { table: 'crm_player_assignments',        col: 'tenant' },
+  { table: 'crm_notifications',             col: 'tenant' },
+  { table: 'crm_login_attempts',            col: 'tenant' },
+  { table: 'crm_pii_access_log',            col: 'tenant' },
   // -- reporting --
   { table: 'reporting_daily_snapshots',     col: 'tenant' },
   { table: 'reporting_agent_rollups',       col: 'tenant' },
@@ -159,7 +192,9 @@ const WIPE: Wipe[] = [
   { table: 'audit_export_jobs',             col: 'tenant' },
   { table: 'audit_logs',                    col: 'tenant' },
   // -- agent credit ledger (agents themselves are a special step -> cascades their children) --
-  { table: 'agent_credit_ledger',           col: 'tenant_id' },
+  // The whitelabel's FIRST allocation row stays: it is the starting credit the reset restores, so the credit
+  // history still shows where the limit came from and a second reset finds the same amount.
+  { table: 'agent_credit_ledger',           where: `tenant_id=$1 AND id NOT IN (${FIRST_ALLOCATION_SQL})` },
 ]
 
 const c = new pg.Client({ connectionString: process.env.DATABASE_URL })
@@ -290,12 +325,14 @@ try {
   if (confirm) {
     console.log('\n--- Phase 6: verify ---')
     const checks: [string, string][] = [
-      ['agents', 'tenant_id'], ['agent_credit_ledger', 'tenant_id'], ['wallets', 'tenant'],
-      ['sports_bets', 'tenant'], ['casino_bets', 'tenant'], ['matka_bets', 'tenant'],
+      ['agents', 'tenant_id=$1'], ['agent_credit_ledger', `tenant_id=$1 AND id NOT IN (${FIRST_ALLOCATION_SQL})`],
+      ['wallets', 'tenant=$1'], ['sports_bets', 'tenant=$1'], ['casino_bets', 'tenant=$1'], ['matka_bets', 'tenant=$1'],
+      ['credit_chip_ledger', 'tenant_id=$1'],
     ]
     let leftover = 0
-    for (const [t, col] of checks) {
-      const n = (await c.query(`SELECT COUNT(*)::int n FROM "${t}" WHERE ${col}=$1`, [tenant])).rows[0].n
+    for (const [t, pred] of checks) {
+      if (!tables.has(t)) continue
+      const n = (await c.query(`SELECT COUNT(*)::int n FROM "${t}" WHERE ${pred}`, [tenant])).rows[0].n
       if (n) { leftover += n; console.log(`  ⚠ ${t} still has ${n} rows`) }
     }
     const usersLeft = (await c.query(`SELECT COUNT(*)::int n FROM users WHERE tenant=$1`, [tenant])).rows[0].n
