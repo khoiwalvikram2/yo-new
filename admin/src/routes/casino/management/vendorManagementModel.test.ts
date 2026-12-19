@@ -145,7 +145,6 @@ describe('vendorManagementModel', () => {
   test('filter options and counts', () => {
     assert.deepStrictEqual(CATEGORY_OPTIONS.map((o) => [o.value, o.label]), [
       ['LIVE_CASINO', 'Live Casino'],
-      ['CASINO', 'Casino'],
       ['SLOTS', 'Slots'],
     ])
     assert.equal(isVendorCategory('SLOTS'), true)

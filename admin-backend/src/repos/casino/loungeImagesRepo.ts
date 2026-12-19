@@ -2,6 +2,7 @@ import { and, asc, eq, inArray, notInArray } from 'drizzle-orm'
 import { db } from '@src/db/client.js'
 import { casinoCategories, casinoCategoryGames, casinoGames } from '@shared/db/schema.js'
 import { loungeNumericId, normalizeLoungeSave, type CasinoLoungeImageInput } from '@src/domains/casino/loungeImages.js'
+import { adminTabOf, onMainCategory } from './liveCasinoTab.js'
 
 export async function getCasinoLoungeGameImagesDb(tenant: string, rawCategoryId: unknown, database: Pick<typeof db, 'select'> = db) {
   const categoryId = loungeNumericId(rawCategoryId)
@@ -25,7 +26,8 @@ export async function saveCasinoLoungeGamesDb(tenant: string, rawCategoryId: unk
     if (category.type !== 'lounge') throw new Error('Custom game images are only available for Casino lounge')
     if (input.gameIds.length) {
       const games = await tx.select({ id: casinoGames.id }).from(casinoGames)
-        .where(and(inArray(casinoGames.id, input.gameIds), eq(casinoGames.mainCategory, category.mainCategory)))
+        // A Live Casino lounge takes the casino games too: the admin has no Casino tab (owner 2026-12-19).
+        .where(and(inArray(casinoGames.id, input.gameIds), onMainCategory(casinoGames.mainCategory, adminTabOf(category.mainCategory))))
       if (games.length !== input.gameIds.length) throw new Error('Every selected game must exist in this category game type')
     }
     const current = await tx.select({ gameId: casinoCategoryGames.gameId, order: casinoCategoryGames.order }).from(casinoCategoryGames)

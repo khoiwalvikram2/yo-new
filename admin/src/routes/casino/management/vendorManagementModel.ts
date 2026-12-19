@@ -75,8 +75,8 @@ export const TOGGLE_ERROR_FALLBACK = 'Failed to update vendor'
 export const BULK_ERROR_FALLBACK = 'Failed to update vendors'
 
 export const CATEGORY_OPTIONS: ReadonlyArray<{ value: VendorCategory; label: string }> = [
+  // No Casino tab (owner 2026-12-19): the server's Live Casino reads the casino games too.
   { value: 'LIVE_CASINO', label: 'Live Casino' },
-  { value: 'CASINO', label: 'Casino' },
   { value: 'SLOTS', label: 'Slots' },
 ]
 

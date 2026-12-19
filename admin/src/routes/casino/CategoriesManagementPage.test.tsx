@@ -100,7 +100,9 @@ function handle(operation: Operation): FetchResult {
 
   switch (operation.operationName) {
     case 'CasinoCustomCategories': {
-      const rows = server.categories.filter((row) => !variables.mainCategory || row.mainCategory === variables.mainCategory)
+      // As the server reads them (owner 2026-12-19): the Live Casino tab holds the casino categories too.
+      const tab = (main: string) => (main === 'CASINO' ? 'LIVE_CASINO' : main)
+      const rows = server.categories.filter((row) => !variables.mainCategory || tab(row.mainCategory) === variables.mainCategory)
       return { data: { casinoCustomCategories: rows.map(categoryPayload) } }
     }
     case 'GamesInCategory':
@@ -219,7 +221,7 @@ describe('/casino/categories', () => {
   test('uses the exact RBAC requirement and renders the page, stats and ordered categories', async () => {
     renderPage()
     assert.ok(await screen.findByRole('heading', { name: 'Casino Categories', level: 1 }))
-    assert.ok(screen.getAllByText('Casino').length >= 1)
+    assert.ok(screen.getAllByText('Live Casino').length >= 1)
     assert.deepEqual(guard.calls[0], [{ domain: 'casino.categories', actions: ['view'] }])
     assert.ok(screen.getByText('2 categories · Click a category to see its games'))
     assert.ok(screen.getByText('Classic Tables'))
@@ -262,14 +264,14 @@ describe('/casino/categories', () => {
     assert.ok(await screen.findByText('VIP Live'))
   })
 
-  test('filters Casino lounge categories and opens their game assignment', async () => {
+  test('a casino category is listed on the Live Casino tab, which has no Casino tab beside it (owner 2026-12-19)', async () => {
     server.categories.push(category('lounge', {
       mainCategory: 'CASINO', type: 'LOUNGE', name: 'Casino lounge', slug: 'casino-lounge',
     }))
     renderPage()
     await screen.findByText('VIP Live')
     const filters = screen.getByRole('search', { name: 'Category filters' })
-    fireEvent.click(within(filters).getByRole('button', { name: 'Casino' }))
+    assert.equal(within(filters).queryByRole('button', { name: 'Casino' }), null)
     fireEvent.click(within(filters).getByRole('button', { name: 'Casino lounge' }))
     assert.ok(await screen.findByRole('button', { name: 'Add games to Casino lounge' }))
     assert.equal(screen.queryByText('VIP Live'), null)

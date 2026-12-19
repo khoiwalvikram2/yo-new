@@ -167,6 +167,15 @@ describe('CategoryFormDrawer', () => {
     assert.equal(removed.onSubmit.mock.calls[0]?.[0].subtitle, undefined, 'the update patch turns it into null')
   })
 
+  test('a casino category opens on Live Casino, with no Casino choice, and saves there (owner 2026-12-19)', async () => {
+    const { onSubmit } = renderDrawer({ mode: 'edit', initial: { mainCategory: 'CASINO', name: 'Table games', slug: 'table-games' } })
+    assert.equal(screen.queryByRole('button', { name: 'Casino' }), null)
+    assert.equal(screen.getByRole('button', { name: 'Live Casino' }).getAttribute('aria-pressed'), 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
+    await waitFor(() => assert.equal(onSubmit.mock.calls.length, 1))
+    assert.equal(onSubmit.mock.calls[0]?.[0].mainCategory, 'LIVE_CASINO')
+  })
+
   test('Reset restores opening values and Cancel requests a close', () => {
     const { onClose } = renderDrawer({
       mode: 'edit',

@@ -11,6 +11,7 @@ import {
   casinoScopeCountInput,
   casinoStats,
   categoryLabel,
+  CATEGORY_OPTIONS,
   enabledVipTierIds,
   gameAccessStatus,
   gameQueryInput,
@@ -242,5 +243,11 @@ describe('casino management model', () => {
     assert.deepEqual(vipTierDiff(current, new Set(['gold', 'platinum'])), {
       enable: ['platinum'], disable: ['bronze'],
     })
+  })
+})
+
+describe('no Casino tab (owner 2026-12-19)', () => {
+  test('the games scope is All, Live Casino and Slots', () => {
+    assert.deepEqual(CATEGORY_OPTIONS.map((o) => o.value), ['ALL', 'LIVE_CASINO', 'SLOTS'])
   })
 })

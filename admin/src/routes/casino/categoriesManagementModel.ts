@@ -78,11 +78,17 @@ export const MESSAGE_DURATION_MS = 3000
 export const DEFAULT_MAIN_CATEGORY: MainCategory = 'LIVE_CASINO'
 export const DEFAULT_TYPE_FILTER: TypeFilter = 'ALL'
 
+/* No Casino tab (owner 2026-12-19): its categories and games are on the Live Casino tab, as the player panels'
+   Live Casino page shows them; the server reads live_casino and casino for LIVE_CASINO. */
 export const MAIN_CATEGORY_OPTIONS: ReadonlyArray<{ value: MainCategory; label: string }> = [
   { value: 'LIVE_CASINO', label: 'Live Casino' },
-  { value: 'CASINO', label: 'Casino' },
   { value: 'SLOTS', label: 'Slots' },
 ]
+
+/** The tab a category sits on: a casino category is on Live Casino. */
+export function categoryTab(category: MainCategory): MainCategory {
+  return category === 'CASINO' ? 'LIVE_CASINO' : category
+}
 
 export const TYPE_FILTER_OPTIONS: ReadonlyArray<{ value: TypeFilter; label: string }> = [
   { value: 'ALL', label: 'All' },
@@ -295,7 +301,8 @@ export interface CategoryFormValues {
 /** The values each opening starts from (the legacy setFieldsValue on open). */
 export function categoryFormInitialValues(initial?: CategoryDrawerInitial): CategoryFormValues {
   return {
-    mainCategory: initial?.mainCategory ?? 'LIVE_CASINO',
+    // A casino category opens, and saves, on the Live Casino tab.
+    mainCategory: categoryTab(initial?.mainCategory ?? 'LIVE_CASINO'),
     type: initial?.type ?? 'GENERAL',
     name: initial?.name ?? '',
     slug: initial?.slug ?? '',

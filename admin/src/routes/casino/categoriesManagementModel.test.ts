@@ -4,6 +4,8 @@ import {
   autoSlugEnabled,
   categoryCountLabel,
   categoryFormInitialValues,
+  categoryTab,
+  MAIN_CATEGORY_OPTIONS,
   categoryFormSchema,
   categoryOrderAfterMove,
   categoryReorderInputs,
@@ -197,8 +199,9 @@ describe('casino categories model', () => {
     assert.equal(drawerTitle('edit', { name: 'Top picks' }), 'Edit Category - Top picks')
     assert.equal(drawerHint('edit'), 'Update category configuration and settings')
     assert.equal(submitLabel('create'), 'Create Category')
+    // A casino category is on the Live Casino tab (owner 2026-12-19): its drawer opens, and saves, there.
     assert.deepEqual(categoryFormInitialValues({ mainCategory: 'CASINO', name: 'A', isActive: false }), {
-      mainCategory: 'CASINO',
+      mainCategory: 'LIVE_CASINO',
       type: 'GENERAL',
       name: 'A',
       slug: '',
@@ -307,5 +310,14 @@ describe('casino categories model', () => {
     assert.equal(saveErrorToast('edit', new Error('Nope')).title, 'Failed to Update Category')
     assert.equal(saveErrorToast('edit', new Error('Nope')).message, 'Nope')
     assert.equal(iconErrorMessage(null), 'Failed to process icon')
+  })
+})
+
+describe('no Casino tab (owner 2026-12-19)', () => {
+  test('the tabs are Live Casino and Slots; a casino category sits on Live Casino', () => {
+    assert.deepEqual(MAIN_CATEGORY_OPTIONS.map((o) => [o.value, o.label]), [['LIVE_CASINO', 'Live Casino'], ['SLOTS', 'Slots']])
+    assert.equal(categoryTab('CASINO'), 'LIVE_CASINO')
+    assert.equal(categoryTab('LIVE_CASINO'), 'LIVE_CASINO')
+    assert.equal(categoryTab('SLOTS'), 'SLOTS')
   })
 })

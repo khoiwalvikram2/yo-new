@@ -2,6 +2,7 @@ import { db } from '@/db/client.js'
 import { and, eq, ilike, inArray, count, sql, isNull, isNotNull, or, gte, lte } from 'drizzle-orm'
 import { casinoApiProviders, casinoGames, casinoMainCategoryEnum, casinoVendors, whitelabelCasinoGameSettings, whitelabelCasinoVendorSettings, whitelabelCasinoProviderSettings, whitelabelCasinoVendorSuperAdminOverride, whitelabelCasinoGameSuperAdminOverride, vipTierCasinoGames, vipTiersTable, casinoGameBetSettings, casinoCategories, casinoCategoryGames, casinoProviderVendorShares, casinoBets, users } from '@/db/schema.js'
 import type { CasinoCategoryDbType } from '@src/domains/casino/categoryType.js'
+import { adminTabOf, onMainCategory } from './liveCasinoTab.js'
 import { CASINO_LOUNGE_DEFAULT_CATEGORIES } from '@shared/casino/defaultLounge.js'
 import { isDefaultOffCasinoProvider, switchOffProviderForTenantsWithoutSetting } from '@shared/casino/defaultOffProviders.js'
 import { QTECH_PROVIDER_KEY } from '@shared/casino/qtechCatalogue.js'
@@ -65,7 +66,7 @@ export async function listVendorsByProviderAndCategoryDb(
 ) {
   const whereConditions: any[] = []
   if (category) {
-    whereConditions.push(eq(casinoGames.mainCategory, category as any))
+    whereConditions.push(onMainCategory(casinoGames.mainCategory, category))
   }
   if (providerId) {
     whereConditions.push(eq(casinoGames.apiProviderId, providerId))
@@ -150,7 +151,7 @@ export async function listCasinoVendorsWithSettingsDb(
     // Filter by category (and provider if provided)
     const gameConditions = [
       eq(casinoGames.vendorId, casinoVendors.id),
-      eq(casinoGames.mainCategory, category as any),
+      onMainCategory(casinoGames.mainCategory, category),
       eq(casinoGames.isActive, true), // Only show vendors with active games
     ]
     if (providerId) {
@@ -219,7 +220,7 @@ export async function listCasinoVendorsWithSettingsDb(
         eq(casinoGames.isActive, true),
       ]
       if (category) {
-        totalGamesWhereConditions.push(eq(casinoGames.mainCategory, category as any))
+        totalGamesWhereConditions.push(onMainCategory(casinoGames.mainCategory, category))
       }
       if (providerId) {
         totalGamesWhereConditions.push(eq(casinoGames.apiProviderId, providerId))
@@ -239,7 +240,7 @@ export async function listCasinoVendorsWithSettingsDb(
         eq(casinoGames.isActive, true),
       ]
       if (category) {
-        enabledGamesWhereConditions.push(eq(casinoGames.mainCategory, category as any))
+        enabledGamesWhereConditions.push(onMainCategory(casinoGames.mainCategory, category))
       }
       if (providerId) {
         enabledGamesWhereConditions.push(eq(casinoGames.apiProviderId, providerId))
@@ -322,7 +323,7 @@ export interface CasinoGameReadArgs {
 
 function casinoGameReadConditions(args: CasinoGameReadArgs) {
   const baseWhere: any[] = [args.category
-    ? eq(casinoGames.mainCategory, args.category)
+    ? onMainCategory(casinoGames.mainCategory, args.category)
     : inArray(casinoGames.mainCategory, ['slots', 'casino', 'live_casino'])]
   if (args.includeGameIds !== undefined) baseWhere.push(inArray(casinoGames.id, args.includeGameIds))
   if (args.excludeGameIds?.length) baseWhere.push(sql`NOT (${inArray(casinoGames.id, args.excludeGameIds)})`)
@@ -685,7 +686,7 @@ export async function reorderVendorGamesDb(tenant: string, vendorId: number, cat
   const rows = await db.select({ id: casinoGames.id }).from(casinoGames).where(and(
     inArray(casinoGames.id, orderedGameIds),
     eq(casinoGames.vendorId, vendorId),
-    eq(casinoGames.mainCategory, category as any),
+    onMainCategory(casinoGames.mainCategory, category),
   ))
   // The SELECT returns rows in database order, and numbering those discarded the requested
   // order: every drag saved id order and reported success. Number the request's own order,
@@ -1256,7 +1257,7 @@ export async function deleteAllCasinoCategoriesForTenant(tenantId: string): Prom
 export async function listCasinoCategoriesDb(tenant: string, mainCategory?: CasinoMainCategory) {
   try {
     const where: any[] = [eq(casinoCategories.tenantId, tenant)]
-    if (mainCategory) where.push(eq(casinoCategories.mainCategory, mainCategory as any))
+    if (mainCategory) where.push(onMainCategory(casinoCategories.mainCategory, mainCategory))
 
     // First get all categories
     const categories = await db
@@ -1303,9 +1304,14 @@ export async function listCasinoCategoriesDb(tenant: string, mainCategory?: Casi
         gameCount: gameCountMap.get(cat.id) ?? 0,
       }))
       .sort((a, b) => {
+        // The Live Casino tab lists its casino categories after its live ones, as the player's Live Casino page
+        // shows them (user-backend getCasinoCategoriesList), until a reorder makes them one list.
+        const liveA = a.mainCategory === 'live_casino' ? 0 : 1
+        const liveB = b.mainCategory === 'live_casino' ? 0 : 1
+        if (mainCategory === 'live_casino' && liveA !== liveB) return liveA - liveB
         const orderA = a.order ?? 999999
         const orderB = b.order ?? 999999
-        return orderA - orderB
+        return orderA - orderB || a.id - b.id
       })
   } catch (error: any) {
     throw new Error(`Failed to fetch casino categories: ${error?.message || error}`)
@@ -1411,16 +1417,21 @@ export async function deleteCasinoCategoryDb(tenant: string, id: number) {
   return rows.length > 0
 }
 
-export async function reorderCasinoCategoriesDb(tenant: string, mainCategory: CasinoMainCategory, orderedIds: number[]) {
+/**
+ * Numbers a tab's categories in the given order. The Live Casino tab's casino categories (owner 2026-12-19) are
+ * numbered with its live ones and moved onto live_casino, so the player's Live Casino page, which lists live
+ * categories first, shows the admin's order.
+ */
+export async function reorderCasinoCategoriesDb(tenant: string, mainCategory: CasinoMainCategory, orderedIds: number[], database: Pick<typeof db, 'update'> = db) {
   if (!orderedIds.length) return { updated: 0 }
   let updated = 0
   for (let i = 0; i < orderedIds.length; i++) {
     const id = orderedIds[i]
     const ord = i + 1
-    const res = await db
+    const res = await database
       .update(casinoCategories)
-      .set({ order: ord })
-      .where(and(eq(casinoCategories.tenantId, tenant), eq(casinoCategories.mainCategory, mainCategory as any), eq(casinoCategories.id, id)))
+      .set(mainCategory === 'live_casino' ? { order: ord, mainCategory: 'live_casino' } : { order: ord })
+      .where(and(eq(casinoCategories.tenantId, tenant), onMainCategory(casinoCategories.mainCategory, mainCategory), eq(casinoCategories.id, id)))
       .returning({ id: casinoCategories.id })
     if (res.length) updated++
   }
@@ -2218,7 +2229,7 @@ export async function getCasinoGamesByIdsDb(
 
 export async function getCategoriesForGameDb(tenant: string, gameId: number, mainCategory?: CasinoMainCategory) {
   const where: any[] = [eq(casinoCategories.tenantId, tenant), eq(casinoCategoryGames.gameId, gameId)]
-  if (mainCategory) where.push(eq(casinoCategories.mainCategory, mainCategory as any))
+  if (mainCategory) where.push(onMainCategory(casinoCategories.mainCategory, mainCategory))
   const rows = await db
     .select({
       id: casinoCategories.id,

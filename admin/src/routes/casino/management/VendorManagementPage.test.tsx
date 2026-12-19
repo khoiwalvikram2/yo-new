@@ -344,7 +344,7 @@ describe('VendorManagementPage contracts', () => {
     assert.ok(screen.getByRole('searchbox', { name: 'Search vendors' }))
     assert.ok(screen.getByRole('combobox', { name: 'Filter by Provider' }))
     const category = screen.getByRole('combobox', { name: 'Filter by Category' }) as HTMLSelectElement
-    assert.deepStrictEqual([...category.options].map((o) => o.text), ['Filter by Category', 'Live Casino', 'Casino', 'Slots'])
+    assert.deepStrictEqual([...category.options].map((o) => o.text), ['Filter by Category', 'Live Casino', 'Slots'])
     const provider = screen.getByRole('combobox', { name: 'Filter by Provider' }) as HTMLSelectElement
     await waitFor(() => assert.equal(provider.options.length, 3))
     assert.deepStrictEqual([...provider.options].map((o) => o.text), ['Filter by Provider', 'QTech', 'Evolution Direct'])

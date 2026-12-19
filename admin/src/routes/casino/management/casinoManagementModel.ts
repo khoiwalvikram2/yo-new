@@ -102,8 +102,8 @@ export const EMPTY_BET_VALUES: BetValues = {
 
 export const CATEGORY_OPTIONS = [
   { value: 'ALL', label: 'All' },
+  // No Casino tab (owner 2026-12-19): the server's Live Casino reads the casino games too.
   { value: 'LIVE_CASINO', label: 'Live' },
-  { value: 'CASINO', label: 'Casino' },
   { value: 'SLOTS', label: 'Slots' },
 ] as const
 

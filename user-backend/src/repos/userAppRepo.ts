@@ -2001,14 +2001,15 @@ export function generateFancyOdds(eventId: string, marketCode: string) {
 type LobbyMainCategory = 'slots' | 'live_casino' | 'casino'
 
 /**
- * The admin tabs (casino_categories / casino_games main_category) one player lobby reads, or null for no lobby filter.
- * `slots` is the Slots lobby; `liveOnly` the Live Casino lobby. `includeCasinoTab` adds the admin's Casino tab (table,
- * crash, instant-win, lottery and virtual games) to the Live Casino lobby, live tab first (user02, owner 2026-12-05):
- * without it those games had no lobby at all. Clients that do not send it read exactly what they read before.
+ * The main categories (casino_categories / casino_games main_category) one player lobby reads, or null for no lobby
+ * filter. `slots` is the Slots lobby; `liveOnly` the Live Casino lobby, which reads live_casino and casino (table,
+ * crash, instant-win, lottery and virtual games), live categories first. The admin has no Casino tab any more (owner
+ * 2026-12-19: its games are on the Live Casino tab and every panel shows them), so `includeCasinoTab`, which user01
+ * and user02 send (owner 2026-12-05), no longer changes anything; it is still accepted.
  */
 function lobbyMainCategories(params: { slots?: boolean; liveOnly?: boolean; includeCasinoTab?: boolean }): LobbyMainCategory[] | null {
   if (params.slots) return ['slots']
-  if (params.liveOnly) return params.includeCasinoTab ? ['live_casino', 'casino'] : ['live_casino']
+  if (params.liveOnly) return ['live_casino', 'casino']
   return null
 }
 

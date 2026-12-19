@@ -14,6 +14,7 @@ import { assertStorableImage } from '@src/services/storage/storedImage.js'
 import { requireDiagnosticAccess } from '@src/domains/common/auth.js'
 import { toCasinoCategoryDbType, toCasinoCategoryType, type CasinoCategoryType } from '../categoryType.js'
 import { saveCasinoLoungeGamesDb } from '@src/repos/casino/loungeImagesRepo.js'
+import { adminTabOf, type CasinoMainCategory } from '@src/repos/casino/liveCasinoTab.js'
 import type { CasinoLoungeImageInput } from '../loungeImages.js'
 import { betSettingsProblem, duplicateCategorySlugMessage } from '../casinoWriteRules.js'
 
@@ -343,7 +344,8 @@ export const casinoMutationResolvers = {
     if (!firstCat) return { success: false, message: 'Category not found' }
     // Sort by order, then pass ids sequence
     const ordered = [...args.inputs].sort((a, b) => (a.order || 0) - (b.order || 0)).map(i => Number(i.id))
-    const res = await reorderCasinoCategoriesDb(tenant, firstCat.mainCategory as any, ordered)
+    // The tab the list is on: a casino category is on the Live Casino tab (owner 2026-12-19).
+    const res = await reorderCasinoCategoriesDb(tenant, adminTabOf(firstCat.mainCategory as CasinoMainCategory), ordered)
     return { success: true, message: `Updated ${res.updated} categories` }
   },
   assignGamesToCategory: async (_: any, args: { categoryId: string; gameIds: string[] }, ctx: any) => {

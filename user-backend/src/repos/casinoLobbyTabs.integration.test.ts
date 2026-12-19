@@ -66,13 +66,14 @@ test('the Casino lobby lists live categories first, then the Casino tab; other l
   await f.category('live_casino', 'Casino lounge', 1, 'lounge')
 
   const read = (args: { liveOnly?: boolean; slotsOnly?: boolean; includeCasinoTab?: boolean }) => repo.getCasinoCategoriesList({ tenant: f.tenant, ...args })
-  assert.deepEqual(names(await read({ liveOnly: true })), ['Live Roulette', 'Live Blackjack'])
+  // The admin has no Casino tab any more (owner 2026-12-19): every panel's Live Casino page reads both, flag or not.
+  assert.deepEqual(names(await read({ liveOnly: true })), ['Live Roulette', 'Live Blackjack', 'Crash Games', 'Indian Games'])
   assert.deepEqual(names(await read({ liveOnly: true, includeCasinoTab: true })), ['Live Roulette', 'Live Blackjack', 'Crash Games', 'Indian Games'])
   assert.deepEqual(names(await read({ slotsOnly: true })), ['Video Slots'])
   assert.deepEqual(names(await read({ slotsOnly: true, includeCasinoTab: true })), ['Video Slots'], 'the flag only widens the Live Casino lobby')
 }))
 
-test('Casino-tab games reach the Casino lobby only with includeCasinoTab, by category and in the totals', { skip: !testDatabaseUrl }, async () => scenario(async f => {
+test('Casino-tab games reach the Casino lobby, with or without includeCasinoTab, by category and in the totals', { skip: !testDatabaseUrl }, async () => scenario(async f => {
   const roulette = await f.category('live_casino', 'Live Roulette', 1)
   const crash = await f.category('casino', 'Crash Games', 1)
   const slots = await f.category('slots', 'Video Slots', 1)
@@ -84,7 +85,7 @@ test('Casino-tab games reach the Casino lobby only with includeCasinoTab, by cat
   await f.assign(slots.id, slot.id)
 
   const read = (args: Partial<Parameters<typeof repo.getCasinoGamesList>[0]>) => repo.getCasinoGamesList({ tenant: f.tenant, ...args })
-  assert.deepEqual(titles(await read({ liveOnly: true })), ['Test live table'], 'without the flag: live tables only, as before')
+  assert.deepEqual(titles(await read({ liveOnly: true })), ['Test crash game', 'Test live table'], 'without the flag too (owner 2026-12-19)')
   const lobby = await read({ liveOnly: true, includeCasinoTab: true })
   assert.deepEqual(titles(lobby), ['Test crash game', 'Test live table'])
   assert.equal(lobby.total, 2, 'the lobby total counts both tabs')
@@ -95,11 +96,11 @@ test('Casino-tab games reach the Casino lobby only with includeCasinoTab, by cat
   assert.deepEqual(titles(await read({ slots: true, includeCasinoTab: true })), ['Test slot'])
 }))
 
-test('a Casino-tab category opens the Casino lobby even with no live category; the live lobby alone still needs one', { skip: !testDatabaseUrl }, async () => scenario(async f => {
+test('a Casino-tab category opens the Casino lobby even with no live category, flag or not', { skip: !testDatabaseUrl }, async () => scenario(async f => {
   const crash = await f.category('casino', 'Crash Games', 1)
   const casino = await f.game('casino', 'Test crash game')
   await f.assign(crash.id, casino.id)
-  assert.deepEqual(titles(await repo.getCasinoGamesList({ tenant: f.tenant, liveOnly: true })), [])
+  assert.deepEqual(titles(await repo.getCasinoGamesList({ tenant: f.tenant, liveOnly: true })), ['Test crash game'])
   assert.deepEqual(titles(await repo.getCasinoGamesList({ tenant: f.tenant, liveOnly: true, includeCasinoTab: true })), ['Test crash game'])
 }))
 

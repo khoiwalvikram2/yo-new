@@ -69,7 +69,7 @@ test('each lobby offers only the providers with a game on it; no lobby keeps eve
   await f.category('casino')
   await f.category('slots')
 
-  assert.deepEqual(f.ours(await repo.getCasinoProvidersList(f.tenant, { liveOnly: true })), ['Live'])
+  assert.deepEqual(f.ours(await repo.getCasinoProvidersList(f.tenant, { liveOnly: true })), ['Live', 'Table'], 'the Casino tab too, flag or not (owner 2026-12-19)')
   assert.deepEqual(f.ours(await repo.getCasinoProvidersList(f.tenant, { liveOnly: true, includeCasinoTab: true })), ['Live', 'Table'])
   assert.deepEqual(f.ours(await repo.getCasinoProvidersList(f.tenant, { slots: true })), ['Slot'])
   assert.deepEqual(f.ours(await repo.getCasinoProvidersList(f.tenant)), ['Live', 'Slot', 'Table'])

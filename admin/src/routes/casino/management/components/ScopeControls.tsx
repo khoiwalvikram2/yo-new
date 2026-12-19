@@ -3,7 +3,6 @@ import {
   IconBuildingStore,
   IconCards,
   IconDeviceGamepad2,
-  IconDice,
   IconLayoutGrid,
   IconLivePhoto,
   IconCrown,
@@ -39,7 +38,6 @@ const CATEGORY_SEGMENTS = CATEGORY_OPTIONS.map((option) => ({
   icon:
     option.value === 'ALL' ? <IconLayoutGrid size={14} stroke={strokeFor(14)} />
     : option.value === 'LIVE_CASINO' ? <IconLivePhoto size={14} stroke={strokeFor(14)} />
-    : option.value === 'CASINO' ? <IconDice size={14} stroke={strokeFor(14)} />
     : <IconCards size={14} stroke={strokeFor(14)} />,
 }))
 

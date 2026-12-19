@@ -23,6 +23,7 @@ import { Page } from '@/ui/components/Page'
 import { PageHeader } from '@/ui/components/PageHeader'
 import { CategoryAssignPanel } from './components/CategoryAssignPanel'
 import { selectionDiff, type CasinoCategoryType } from './categoryAddGamesModel'
+import { categoryTab } from './categoriesManagementModel'
 import { isCoreModeView } from './management/casinoManagementModel'
 import styles from './CategoryAddGamesPage.module.css'
 
@@ -125,7 +126,8 @@ function CategoryAddGamesPageContent() {
     const changes = selectionDiff(current, selectedGameIds)
     const refetchQueries = [{
       query: CASINO_CUSTOM_CATEGORIES,
-      variables: { mainCategory: category.mainCategory },
+      // The list the categories page holds: a casino category is on the Live Casino tab (owner 2026-12-19).
+      variables: { mainCategory: categoryTab(category.mainCategory) },
     }]
 
     if (isLounge) {
@@ -209,7 +211,7 @@ function CategoryAddGamesPageContent() {
       key={category.id}
       categoryId={category.id}
       categoryName={category.name}
-      mainCategory={category.mainCategory}
+      mainCategory={categoryTab(category.mainCategory)}
       categoryType={category.type}
       categorySubtitle={category.subtitle}
       providerId={providerId}

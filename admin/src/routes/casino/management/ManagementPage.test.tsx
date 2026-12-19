@@ -303,17 +303,19 @@ describe('/casino/management', () => {
 
   test('keeps category enums and switches to the exact paged single-category query', async () => {
     await renderLoaded()
-    fireEvent.click(screen.getByRole('button', { name: 'Casino' }))
+    // No Casino tab (owner 2026-12-19): its games are on Live Casino.
+    assert.equal(within(screen.getByRole('search', { name: 'Scope filters' })).queryByRole('button', { name: 'Casino' }), null)
+    fireEvent.click(screen.getByRole('button', { name: 'Slots' }))
     await waitFor(() => assert.ok(calls('CasinoGames').some((call) => {
       const input = call.variables.input as Record<string, unknown>
-      return input.category === 'CASINO' && input.pageSize === 20
+      return input.category === 'SLOTS' && input.pageSize === 20
     })))
     const call = [...calls('CasinoGames')].reverse().find((entry) => {
       const input = entry.variables.input as Record<string, unknown>
-      return input.category === 'CASINO' && input.pageSize === 20
+      return input.category === 'SLOTS' && input.pageSize === 20
     })
     assert.deepEqual(call?.variables, {
-      input: { providerId: 'p1', category: 'CASINO', page: 1, pageSize: 20 },
+      input: { providerId: 'p1', category: 'SLOTS', page: 1, pageSize: 20 },
     })
   })
 
@@ -321,14 +323,14 @@ describe('/casino/management', () => {
     await renderLoaded()
     const scope = screen.getByRole('search', { name: 'Scope filters' })
     assert.equal(within(scope).queryByRole('button', { name: 'Clear all' }), null)
-    fireEvent.click(within(scope).getByRole('button', { name: 'Casino' }))
+    fireEvent.click(within(scope).getByRole('button', { name: 'Slots' }))
     fireEvent.change(within(scope).getByRole('combobox', { name: 'Status' }), { target: { value: 'inactive' } })
     assert.equal(useCasinoStore.getState().enabled, false)
     fireEvent.click(within(scope).getByRole('button', { name: 'Clear all' }))
     const state = useCasinoStore.getState()
     assert.equal(state.enabled, null)
     assert.equal(state.selectedProviderId, 'p1')
-    assert.equal(state.selectedCategory, 'CASINO')
+    assert.equal(state.selectedCategory, 'SLOTS')
     assert.equal(within(scope).queryByRole('button', { name: 'Clear all' }), null)
   })
 
