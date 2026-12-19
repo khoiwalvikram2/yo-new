@@ -17,12 +17,26 @@ test('potential payout preserves exchange/bookmaker back/lay and Fancy odds-size
   assert.equal(sidebarPotentialPayout({ ...bet, side: 'lay', oddsSize: 87 }, markets), 150);
   assert.equal(sidebarPotentialPayout({ ...bet, odds_size: 0 }, markets), 0);
 });
-test('settled player P&L preserves back/lay signs and void/cancelled neutral values', () => {
-  assert.equal(sidebarBetPnL({ ...bet, status: 'won' }), 150);
-  assert.equal(sidebarBetPnL({ ...bet, status: 'lost' }), -100);
-  assert.equal(sidebarBetPnL({ ...bet, status: 'won', side: 'lay' }), 100);
-  assert.equal(sidebarBetPnL({ ...bet, status: 'lost', side: 'lay' }), -150);
-  for (const status of ['void', 'cancelled', 'matched', 'unmatched']) assert.equal(sidebarBetPnL({ ...bet, status }), 0);
+// Owner 2026-12-19: the admin P&L reads like the player panel's My Bets (user01 BetHistoryTimeline computePL).
+// An open back bet shows what it wins, an open lay bet its liability as a loss; a settled bet shows what it did.
+// A back bet's liability is its stake (sportsBetService), so a won back bet pays stake x (odds - 1), not its liability.
+test('player P&L: open bets read like the player panel, settled bets show the real result, void is neutral', () => {
+  const back: SidebarBet = { id: 'b', userId: 'p', marketId: 'mo', side: 'back', stake: 1000, liability: 1000, price: 2.5, status: 'matched' };
+  const lay: SidebarBet = { ...back, id: 'l', side: 'lay', price: 3, liability: 2000 };
+  assert.equal(sidebarBetPnL(back, {}), 1500, 'open back: what it wins');
+  assert.equal(sidebarBetPnL({ ...back, status: 'unmatched' }, {}), 1500, 'unmatched back: what it wins');
+  assert.equal(sidebarBetPnL(lay, {}), -2000, 'open lay: its liability');
+  assert.equal(sidebarBetPnL({ ...back, status: 'won' }, {}), 1500, 'won back: stake x (odds - 1), not the liability');
+  assert.equal(sidebarBetPnL({ ...back, status: 'lost' }, {}), -1000);
+  assert.equal(sidebarBetPnL({ ...lay, status: 'won' }, {}), 1000);
+  assert.equal(sidebarBetPnL({ ...lay, status: 'lost' }, {}), -2000);
+  const book = { bm: { id: 'bm', kind: 'bookmaker' } };
+  assert.equal(sidebarBetPnL({ ...back, marketId: 'bm', price: 1.5 }, book), 500, 'bookmaker back @50: stake x rate / 100');
+  const fancy = { fy: { id: 'fy', kind: 'fancy' } };
+  assert.equal(sidebarBetPnL({ ...back, marketId: 'fy', price: 136, oddsSize: 87 }, fancy), 870, 'fancy yes: stake x size / 100');
+  assert.equal(sidebarBetPnL({ ...back, marketId: 'fy', side: 'lay', price: 136, oddsSize: 100, liability: 1000 }, fancy), -1000, 'fancy no: its liability');
+  assert.equal(sidebarBetPnL({ ...lay, liability: undefined }, {}), -2000, 'a lay without a stored liability falls back to stake x (odds - 1)');
+  for (const status of ['void', 'cancelled']) assert.equal(sidebarBetPnL({ ...back, status }, {}), 0);
 });
 test('commission cut applies only to positive settled platform P&L, never open or player-won bets', () => {
   const commission = { ...bet, agentInfo: { agentId: 'agent1', schemeType: 'COMMISSION', rate: 20 } };

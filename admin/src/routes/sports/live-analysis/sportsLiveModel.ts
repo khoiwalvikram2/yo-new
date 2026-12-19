@@ -64,11 +64,19 @@ export function sidebarPotentialPayout(bet: SidebarBet, markets: Record<string, 
   if (isFancy) return side === 'back' ? stake * oddsSize / 100 : liability;
   return side === 'back' ? stake * price - stake : stake;
 }
-export function sidebarBetPnL(bet: SidebarBet): number {
-  const status = String(bet.status || '').toLowerCase(); const side = String(bet.side || '').toLowerCase(); const stake = Number(bet.stake) || 0; const liability = Number(bet.liability) || 0;
-  if (status === 'won') return side === 'back' ? liability : stake;
-  if (status === 'lost') return side === 'back' ? -stake : -liability;
-  return 0;
+/** The player's P&L on a bet, read like the player panel's My Bets (user01 BetHistoryTimeline computePL, owner
+ *  2026-12-19): an open back bet shows what it wins, an open lay bet its liability as a loss; a settled bet shows what
+ *  it did. A back bet's liability is its stake (sportsBetService), so a won back bet pays stake x (odds - 1), or
+ *  stake x size / 100 on fancy, as sportsSettlementService does; size 0 counts as 100 there too. */
+export function sidebarBetPnL(bet: SidebarBet, markets: Record<string, SidebarMarket> | undefined): number {
+  const status = String(bet.status || '').toLowerCase(); const side = String(bet.side || '').toLowerCase(); const stake = Number(bet.stake) || 0;
+  if (status === 'void' || status === 'cancelled') return 0;
+  const market = resolveSidebarMarket(markets, bet.marketId);
+  const isFancy = !!market && (market.kind === 'fancy' || market.type === 'fancy');
+  const size = Number(bet.oddsSize ?? bet.odds_size) || 100; const winRate = isFancy ? size / 100 : Math.max((Number(bet.price) || 0) - 1, 0);
+  if (side === 'back') return status === 'lost' ? -stake : stake * winRate;
+  const liability = bet.liability != null ? Number(bet.liability) || 0 : stake * winRate;
+  return status === 'won' ? stake : -liability;
 }
 export function sidebarCut(bet: SidebarBet): SidebarCut {
   const stake = Number(bet.stake) || 0; const liability = Number(bet.liability) || 0; const status = String(bet?.status || '').toLowerCase(); const side = String(bet?.side || '').toLowerCase(); const schemeType = bet?.agentInfo?.schemeType; const rate = Number(bet?.agentInfo?.rate) || 0;

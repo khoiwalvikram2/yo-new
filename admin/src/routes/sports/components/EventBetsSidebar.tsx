@@ -901,7 +901,7 @@ export function EventBetsSidebar({
   const renderBet = (bet: ProcessedSidebarBet) => <BetRow key={bet.id} bet={bet} marketsMap={marketsMap} runnersByMarketId={runnersByMarketId} showSportsHierarchy={showSportsHierarchy} onViewPlayer={() => navigate(`/players/profile/${bet.userId}`)} canVoidInvalid={canVoidInvalid} onVoidBet={openVoidModal} onInvalidBet={openInvalidModal} onShowConnection={openConnectionDetails} />;
   const renderTable = (rows: ProcessedSidebarBet[], caption: string) => <table className={styles.table}>
     <caption className={styles.srOnly}>{caption}</caption>
-    <thead><tr><th scope="col">Bet</th><th scope="col" className={styles.num}>Odds</th><th scope="col" className={styles.num}>Stake</th><th scope="col" className={styles.num}>Liability</th><th scope="col" className={styles.num}>P&amp;L</th><th scope="col">Player</th><th scope="col">Status</th><th scope="col">Placed</th>{showSportsHierarchy && <th scope="col">Event</th>}<th scope="col" className={styles.num}>Actions</th></tr></thead>
+    <thead><tr><th scope="col">Bet</th><th scope="col">Player</th><th scope="col" className={styles.num}>Odds</th><th scope="col" className={styles.num}>Stake</th><th scope="col" className={styles.num}>P&amp;L</th><th scope="col">Status</th><th scope="col">Placed</th>{showSportsHierarchy && <th scope="col">Event</th>}<th scope="col" className={styles.num}>Actions</th></tr></thead>
     <tbody>{rows.map(renderBet)}</tbody>
   </table>;
   const agentEntries = Object.entries(betsByAgentGroup).filter(([agentId]) => agentId !== 'unassigned');
@@ -978,7 +978,7 @@ function BetRow({ bet, marketsMap, runnersByMarketId, onViewPlayer, showSportsHi
   const odds = isFancy ? bet.price ? Math.round(Number(bet.price)) : '-' : !bet.price ? '-' : isBookmaker ? formatBookmakerRate(bet.price) : Number(bet.price).toFixed(2);
   const status = String(bet.status || '').toLowerCase();
   const statusText = status === 'matched' ? 'OPEN' : status === 'unmatched' ? 'UNMATCHED' : status.toUpperCase() || 'UNKNOWN';
-  const pnl = sidebarBetPnL(bet);
+  const pnl = sidebarBetPnL(bet, marketsMap);
   const mid = bet.marketId != null ? String(bet.marketId) : '';
   const runnerName = !isFancy && bet.selectionId ? resolveSidebarRunner(runnersByMarketId[mid] || runnersByMarketId[Number(mid)], String(bet.selectionId)) : null;
   const marketName = market?.name || (mid ? `Market ${mid.slice(0, 8)}…` : 'Unknown');
@@ -986,16 +986,20 @@ function BetRow({ bet, marketsMap, runnersByMarketId, onViewPlayer, showSportsHi
   // A fancy bet has no runner: its market names the selection and the market kind goes underneath.
   const selection = runnerName || marketName;
   const isLay = bet.side !== 'back';
+  // Owner 2026-12-19: no Liability column. A back bet's liability is its stake; a lay one's ((odds - 1) x stake, or
+  // stake x rate / 100 on fancy) can differ, so the Stake cell names it underneath only then.
+  const stake = Number(bet.stake || 0);
+  const liability = bet.liability != null && Math.abs(Number(bet.liability) - stake) >= 0.005 ? Number(bet.liability) : null;
   const userName = bet.userName && String(bet.userName).trim() || `User ${bet.userId}`;
   const morePatterns = bet.patterns.length - 1;
   const eventPath = [bet.sportName, bet.leagueName, bet.eventName].filter(Boolean).join(' • ') || '—';
-  return <tr className={isLay ? styles.lay : undefined} data-bet-id={bet.id}>
-    <td><div className={styles.bet}><span className={isLay ? `${styles.tag} ${styles.tagLay}` : styles.tag}>{isLay ? 'LAY' : 'BACK'}</span><span className={styles.sel}><b title={selection}>{selection}</b>{runnerName ? <small>{marketName}</small> : marketKind ? <small className={styles.kind}>{marketKind}</small> : null}</span></div></td>
-    <td className={styles.num}><b className={styles.figure}>@{odds}{isFancy && oddsSize !== null && !isNaN(Number(oddsSize)) ? `/${Number(oddsSize).toFixed(0)}` : ''}</b></td>
-    <td className={styles.num}>{fmt(bet.stake || 0)}</td>
-    <td className={styles.num}>{fmt(bet.liability ?? 0)}</td>
-    <td className={styles.num}>{['won', 'lost'].includes(status) ? <b className={pnl > 0 ? styles.positive : pnl < 0 ? styles.negative : styles.figure}>{pnl > 0 ? '+' : ''}{fmt(pnl)}</b> : <span className={styles.muted}>—</span>}</td>
+  // Owner 2026-12-19: no BACK / LAY tag; the whole row is the back (blue) or lay (pink) colour. The word stays for screen readers.
+  return <tr className={isLay ? styles.lay : undefined} data-bet-id={bet.id} data-side={isLay ? 'lay' : 'back'}>
+    <td><div className={styles.bet}><span className={styles.srOnly}>{isLay ? 'Lay' : 'Back'}</span><span className={styles.sel}><b title={selection}>{selection}</b>{runnerName ? <small>{marketName}</small> : marketKind ? <small className={styles.kind}>{marketKind}</small> : null}</span></div></td>
     <td><div className={styles.player}><Button className={styles.playerLink} size="xs" variant="link" onClick={onViewPlayer}>{userName}</Button>{bet.userFlags?.length ? <PlayerFlagIndicator flags={bet.userFlags} userId={bet.userId} /> : null}{bet.patterns[0] && <PatternBadge patternType={bet.patterns[0].patternType} severity={bet.patterns[0].severity} metrics={bet.patterns[0].metrics} />}{morePatterns > 0 && <span className={styles.muted} title={`${morePatterns} more patterns detected`}>+{morePatterns}</span>}</div></td>
+    <td className={styles.num}><b className={styles.figure}>@{odds}{isFancy && oddsSize !== null && !isNaN(Number(oddsSize)) ? `/${Number(oddsSize).toFixed(0)}` : ''}</b></td>
+    <td className={styles.num}>{fmt(stake)}{liability !== null && <small className={styles.liability}>Liability {fmt(liability)}</small>}</td>
+    <td className={styles.num}>{status !== 'void' && status !== 'cancelled' ? <b className={pnl > 0 ? styles.positive : pnl < 0 ? styles.negative : styles.figure}>{pnl > 0 ? '+' : ''}{fmt(pnl)}</b> : <span className={styles.muted}>—</span>}</td>
     <td><StatusPill status={status}>{statusText}</StatusPill></td>
     <td className={styles.muted}>{bet.createdAt ? <time dateTime={bet.createdAt}>{`${formatDate(bet.createdAt, 'MMM d')} ${formatTime(bet.createdAt, 'HH:mm:ss')}`}</time> : 'N/A'}</td>
     {showSportsHierarchy && <td className={styles.muted}><span className={styles.eventPath} title={eventPath}>{eventPath}</span></td>}

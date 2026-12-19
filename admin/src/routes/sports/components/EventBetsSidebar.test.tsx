@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, test, vi } from 'vitest';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { DocumentNode } from 'graphql';
@@ -53,13 +55,58 @@ test('preserves open-bet query scope, runner batching, zero fancy odds size and 
   const dialog = await screen.findByRole('dialog', { name: 'Connection Details' });
   assert.ok(within(dialog).getByText('127.0.0.1')); assert.ok(within(dialog).getByText('Preview browser')); assert.ok(within(dialog).getByText('Desktop')); assert.ok(within(dialog).getByText('India', { selector: 'dd' }));
 });
-test('bets render as one captioned table with the kit columns, side tag and open status', async () => {
+test('bets render as one captioned table with the kit columns, side and open status', async () => {
   mount();
   const table = await screen.findByRole('table', { name: 'All bets' });
-  assert.deepEqual(within(table).getAllByRole('columnheader').map(th => th.textContent), ['Bet', 'Odds', 'Stake', 'Liability', 'P&L', 'Player', 'Status', 'Placed', 'Event', 'Actions']);
+  assert.deepEqual(within(table).getAllByRole('columnheader').map(th => th.textContent), ['Bet', 'Player', 'Odds', 'Stake', 'P&L', 'Status', 'Placed', 'Event', 'Actions']);
   const row = within(table).getAllByRole('row')[1];
-  assert.ok(within(row).getByText('BACK')); assert.ok(within(row).getByText('fancy')); assert.ok(within(row).getByText('OPEN'));
-  assert.ok(within(row).getByText('₹200.00')); assert.ok(within(row).getByText('₹150.00')); assert.ok(within(row).getByText('Oct 10 12:00:00'));
+  // Owner 2026-12-19: Player comes right after Bet, in the cells as in the head.
+  assert.ok(within(row).getAllByRole('cell')[1].textContent!.includes('Preview Player'), 'second cell is the player');
+  assert.ok(within(row).getByText('Back')); assert.ok(within(row).getByText('fancy')); assert.ok(within(row).getByText('OPEN'));
+  assert.ok(within(row).getByText('₹200.00')); assert.ok(within(row).getByText('Liability ₹150.00')); assert.ok(within(row).getByText('Oct 10 12:00:00'));
+});
+// Owner 2026-12-19: no Liability column. A back bet's liability is its stake, so the line shows only when they differ (lay).
+test('the Stake cell names the liability only when it differs from the stake', async () => {
+  mock.bets = [bet('b1', { stake: 100, liability: 100 }), bet('b2', { side: 'lay', stake: 100, liability: 250 })]; mount();
+  await waitFor(() => assert.ok(betIds().includes('b2')));
+  const same = document.querySelector('tr[data-bet-id="b1"]') as HTMLElement;
+  const lay = document.querySelector('tr[data-bet-id="b2"]') as HTMLElement;
+  assert.equal(within(same).queryByText(/Liability/), null, 'equal liability is not repeated');
+  assert.ok(within(lay).getByText('Liability ₹500.00'), 'lay liability shows under the stake');
+});
+// Owner 2026-12-19: P&L like the player panel's My Bets: an open back (yes) bet shows what it wins, a lay (no) bet its liability.
+test('open bets show their P&L the way the player panel does', async () => {
+  mock.bets = [bet('b1', { oddsSize: 87 }), bet('b2', { side: 'lay', oddsSize: 250, liability: 250 })]; mount();
+  await waitFor(() => assert.ok(betIds().includes('b2')));
+  const pnlCell = (id: string) => within(document.querySelector(`tr[data-bet-id="${id}"]`) as HTMLElement).getAllByRole('cell')[4];
+  assert.equal(pnlCell('b1').textContent, '+₹174.00', 'open fancy yes: stake x size / 100');
+  assert.ok(pnlCell('b2').textContent!.includes('500.00'), 'open fancy no: its liability');
+  assert.ok(/negative/.test(pnlCell('b2').querySelector('b')!.className), 'the liability reads as a loss');
+});
+// Owner 2026-12-19: no BACK / LAY tag on a bet; the whole row takes the back (blue) or lay (pink) colour.
+test('a bet row shows its side as the row colour, with the side word only for screen readers', async () => {
+  mock.bets = [bet(), bet('b2', { side: 'lay', status: 'unmatched' })]; mount();
+  await waitFor(() => assert.ok(betIds().includes('b2')));
+  const back = document.querySelector('tr[data-bet-id="b1"]') as HTMLElement;
+  const lay = document.querySelector('tr[data-bet-id="b2"]') as HTMLElement;
+  assert.equal(back.getAttribute('data-side'), 'back', 'back row carries its side');
+  assert.equal(lay.getAttribute('data-side'), 'lay', 'lay row carries its side');
+  assert.equal(within(back).queryByText('BACK'), null, 'no BACK tag on the row');
+  assert.equal(within(lay).queryByText('LAY'), null, 'no LAY tag on the row');
+  assert.ok(/srOnly/.test(within(back).getByText('Back').className), 'Back is read out, not shown');
+  assert.ok(/srOnly/.test(within(lay).getByText('Lay').className), 'Lay is read out, not shown');
+  // Only the Bet cell is filled now, so the status pill keeps its own tint (no on-fill override).
+  assert.ok(!/pillOk/.test(within(back).getByText('OPEN').parentElement!.className), 'OPEN keeps the plain pill');
+  assert.ok(!/pillMuted/.test(within(lay).getByText('UNMATCHED').parentElement!.className), 'UNMATCHED keeps the plain pill');
+});
+// Owner 2026-12-19 (second call): fill only the Bet column with back blue / lay pink; the other cells stay on the surface.
+test('only the Bet cell takes the back / lay fill', () => {
+  const css = readFileSync(resolve(process.cwd(), 'src/routes/sports/components/EventBetsSidebar.module.css'), 'utf8');
+  const rule = (selector: string) => { const at = css.indexOf(`\n${selector} {`); return at < 0 ? '' : css.slice(at, css.indexOf('}', at)); };
+  assert.match(rule('.table td'), /background: var\(--surf\)/, 'cells sit on the surface');
+  assert.match(rule('.table td:first-child'), /background: var\(--back\)/, 'the Bet cell is back blue');
+  assert.match(rule('.table .lay td:first-child'), /background: var\(--lay\)/, 'a lay Bet cell is pink');
+  assert.equal(rule('.table .lay td'), '', 'no rule fills a whole lay row');
 });
 test('cancelled dialog never mutates and empty reason blocks the exact void mutation', async () => {
   mount(); await chooseAction('Void bet');
