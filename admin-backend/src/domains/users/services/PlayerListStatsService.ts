@@ -10,7 +10,6 @@ import {
   ledgerEntries,
 } from '@shared/db/schema';
 import { eq, and, inArray, sql, gte, lte } from 'drizzle-orm';
-import { settlementDateExpr } from '@src/shared/reportingSql.js';
 
 interface PlayerListStats {
   // For REGULAR and SHARING_AGENT_PLAYER
@@ -60,7 +59,7 @@ export class PlayerListStatsService {
       this.fetchLastBetInfo(playerIds, tenant, statsMap),
       this.fetchDepositsWithdrawals(playerIds, tenant, statsMap, playerTypes),
       this.fetchGGRAndExposure(playerIds, tenant, statsMap, playerTypes),
-      this.fetchPLTrend(playerIds, tenant, statsMap, playerTypes),
+      this.fetchPLTrend(playerIds, tenant, statsMap),
       this.fetchCommissionInfo(playerIds, tenant, statsMap, playerTypes),
     ]);
 
@@ -400,305 +399,80 @@ export class PlayerListStatsService {
   ): Promise<void> {
     try {
       // Fetch GGR for all player types except none (commission players also need performance stats)
-      const nonCommissionPlayerIds = playerIds.filter(id => {
-        const playerType = playerTypes.get(id);
-        return playerType != null;
-      });
-
+      const nonCommissionPlayerIds = playerIds.filter(id => playerTypes.get(id) != null);
       if (nonCommissionPlayerIds.length === 0) return;
 
-      const [sportsGGRResults, casinoGGRResults, matkaGGRResults] = await Promise.all([
-        db
-          .select({
-            userId: sportsBets.userId,
-            ggr: sql<number>`COALESCE(SUM(CASE WHEN ${sportsBets.pl} IS NOT NULL THEN -${sportsBets.pl}::numeric ELSE 0 END), 0)`,
-            pl: sql<number>`COALESCE(SUM(${sportsBets.pl}::numeric), 0)`,
-          })
-          .from(sportsBets)
-          .where(
-            and(
-              eq(sportsBets.tenant, tenant),
-              inArray(sportsBets.userId, nonCommissionPlayerIds),
-              inArray(sportsBets.status, ['won', 'lost', 'settled'])
-            )
-          )
-          .groupBy(sportsBets.userId),
-        db
-          .select({
-            userId: casinoBets.userId,
-            ggr: sql<number>`COALESCE(SUM(${casinoBets.stake}::numeric - COALESCE(${casinoBets.payout}::numeric, 0)), 0)`,
-            pl: sql<number>`COALESCE(SUM(COALESCE(${casinoBets.payout}::numeric, 0) - ${casinoBets.stake}::numeric), 0)`,
-          })
-          .from(casinoBets)
-          .where(
-            and(
-              eq(casinoBets.tenant, tenant),
-              inArray(casinoBets.userId, nonCommissionPlayerIds),
-              inArray(casinoBets.status, ['won', 'lost'])
-            )
-          )
-          .groupBy(casinoBets.userId),
-        db
-          .select({
-            userId: matkaBets.userId,
-            ggr: sql<number>`COALESCE(SUM(${matkaBets.betAmount}::numeric - COALESCE(${matkaBets.actualWin}::numeric, 0)), 0)`,
-            pl: sql<number>`COALESCE(SUM(COALESCE(${matkaBets.actualWin}::numeric, 0) - ${matkaBets.betAmount}::numeric), 0)`,
-          })
-          .from(matkaBets)
-          .where(
-            and(
-              eq(matkaBets.tenant, tenant),
-              inArray(matkaBets.userId, nonCommissionPlayerIds),
-              inArray(matkaBets.status, ['won', 'lost'])
-            )
-          )
-          .groupBy(matkaBets.userId),
-      ]);
-
-      // Combine results
-      const ggrMap = new Map<number, { ggr: number; pl: number }>();
-      
-      for (const row of sportsGGRResults) {
-        const existing = ggrMap.get(row.userId) || { ggr: 0, pl: 0 };
-        ggrMap.set(row.userId, {
-          ggr: existing.ggr + Number(row.ggr || 0),
-          pl: existing.pl + Number(row.pl || 0),
-        });
-      }
-
-      for (const row of casinoGGRResults) {
-        const existing = ggrMap.get(row.userId) || { ggr: 0, pl: 0 };
-        ggrMap.set(row.userId, {
-          ggr: existing.ggr + Number(row.ggr || 0),
-          pl: existing.pl + Number(row.pl || 0),
-        });
-      }
-
-      for (const row of matkaGGRResults) {
-        const existing = ggrMap.get(row.userId) || { ggr: 0, pl: 0 };
-        ggrMap.set(row.userId, {
-          ggr: existing.ggr + Number(row.ggr || 0),
-          pl: existing.pl + Number(row.pl || 0),
-        });
-      }
-
-      // Update stats map
-      for (const [userId, values] of ggrMap) {
+      // GGR is the house's side of the same figure.
+      for (const [userId, pl] of await this.settledPlayerPL(nonCommissionPlayerIds, tenant)) {
         const stats = statsMap.get(userId);
         if (stats) {
-          stats.ggr = values.ggr;
-          stats.profitLoss = values.pl;
+          stats.ggr = 0 - pl;
+          stats.profitLoss = pl;
         }
       }
     } catch (error) {
     }
   }
 
+  /**
+   * Each player's settled P/L, the list's P/L (what he won less what he staked): sports bets won, lost or
+   * settled, casino and matka rounds won or lost; over the bets placed in `window` when one is given.
+   */
+  private async settledPlayerPL(
+    playerIds: number[],
+    tenant: string,
+    window?: { from: Date; to: Date }
+  ): Promise<Map<number, number>> {
+    const placed = (column: any) => (window ? [gte(column, window.from), lte(column, window.to)] : []);
+    const [sports, casino, matka] = await Promise.all([
+      db
+        .select({ userId: sportsBets.userId, pl: sql<number>`COALESCE(SUM(${sportsBets.pl}::numeric), 0)` })
+        .from(sportsBets)
+        .where(and(eq(sportsBets.tenant, tenant), inArray(sportsBets.userId, playerIds), inArray(sportsBets.status, ['won', 'lost', 'settled']), ...placed(sportsBets.createdAt)))
+        .groupBy(sportsBets.userId),
+      db
+        .select({ userId: casinoBets.userId, pl: sql<number>`COALESCE(SUM(COALESCE(${casinoBets.payout}::numeric, 0) - ${casinoBets.stake}::numeric), 0)` })
+        .from(casinoBets)
+        .where(and(eq(casinoBets.tenant, tenant), inArray(casinoBets.userId, playerIds), inArray(casinoBets.status, ['won', 'lost']), ...placed(casinoBets.createdAt)))
+        .groupBy(casinoBets.userId),
+      db
+        .select({ userId: matkaBets.userId, pl: sql<number>`COALESCE(SUM(COALESCE(${matkaBets.actualWin}::numeric, 0) - ${matkaBets.betAmount}::numeric), 0)` })
+        .from(matkaBets)
+        .where(and(eq(matkaBets.tenant, tenant), inArray(matkaBets.userId, playerIds), inArray(matkaBets.status, ['won', 'lost']), ...placed(matkaBets.createdAt)))
+        .groupBy(matkaBets.userId),
+    ]);
+    const plByPlayer = new Map<number, number>();
+    for (const row of [...sports, ...casino, ...matka]) {
+      plByPlayer.set(row.userId, (plByPlayer.get(row.userId) ?? 0) + Number(row.pl || 0));
+    }
+    return plByPlayer;
+  }
+
+  /**
+   * The P/L badge (2026-12-19): the player's settled P/L, the figure beside it, on bets placed in the last 30 days
+   * against the 30 days before; up when it rose, down when it fell. It compared "GGR − net deposits", the house's
+   * side with the deposits in, so a player who lost showed Up and one who deposited showed Down.
+   */
   private async fetchPLTrend(
     playerIds: number[],
     tenant: string,
-    statsMap: Map<number, PlayerListStats>,
-    playerTypes?: Map<number, string>
+    statsMap: Map<number, PlayerListStats>
   ): Promise<void> {
     try {
+      if (playerIds.length === 0) return;
       const now = new Date();
       const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
       const sixtyDaysAgo = new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000);
-
-      if (playerIds.length === 0) return;
-      const allCommission = playerTypes != null && playerIds.every(id => playerTypes.get(id) === 'COMMISSION_AGENT_PLAYER');
-
-      const [sportsCurrent, sportsPrevious, casinoCurrent, casinoPrevious, matkaCurrent, matkaPrevious] =
-        await Promise.all([
-          db
-            .select({
-              userId: sportsBets.userId,
-              ggr: sql<number>`COALESCE(SUM(CASE WHEN ${sportsBets.pl} IS NOT NULL THEN -${sportsBets.pl}::numeric ELSE 0 END), 0)`,
-            })
-            .from(sportsBets)
-            .where(
-              and(
-                eq(sportsBets.tenant, tenant),
-                inArray(sportsBets.userId, playerIds),
-                gte(sportsBets.createdAt, thirtyDaysAgo),
-                lte(sportsBets.createdAt, now)
-              )
-            )
-            .groupBy(sportsBets.userId),
-          db
-            .select({
-              userId: sportsBets.userId,
-              ggr: sql<number>`COALESCE(SUM(CASE WHEN ${sportsBets.pl} IS NOT NULL THEN -${sportsBets.pl}::numeric ELSE 0 END), 0)`,
-            })
-            .from(sportsBets)
-            .where(
-              and(
-                eq(sportsBets.tenant, tenant),
-                inArray(sportsBets.userId, playerIds),
-                gte(sportsBets.createdAt, sixtyDaysAgo),
-                lte(sportsBets.createdAt, thirtyDaysAgo)
-              )
-            )
-            .groupBy(sportsBets.userId),
-          db
-            .select({
-              userId: casinoBets.userId,
-              ggr: sql<number>`COALESCE(SUM(${casinoBets.stake}::numeric - COALESCE(${casinoBets.winAmount}, 0)::numeric), 0)`,
-            })
-            .from(casinoBets)
-            .where(
-              and(
-                eq(casinoBets.tenant, tenant),
-                inArray(casinoBets.userId, playerIds),
-                gte(casinoBets.createdAt, thirtyDaysAgo),
-                lte(casinoBets.createdAt, now)
-              )
-            )
-            .groupBy(casinoBets.userId),
-          db
-            .select({
-              userId: casinoBets.userId,
-              ggr: sql<number>`COALESCE(SUM(${casinoBets.stake}::numeric - COALESCE(${casinoBets.winAmount}, 0)::numeric), 0)`,
-            })
-            .from(casinoBets)
-            .where(
-              and(
-                eq(casinoBets.tenant, tenant),
-                inArray(casinoBets.userId, playerIds),
-                gte(casinoBets.createdAt, sixtyDaysAgo),
-                lte(casinoBets.createdAt, thirtyDaysAgo)
-              )
-            )
-            .groupBy(casinoBets.userId),
-          db
-            .select({
-              userId: matkaBets.userId,
-              ggr: sql<number>`COALESCE(SUM(${matkaBets.betAmount}::numeric - COALESCE(${matkaBets.actualWin}, 0)::numeric), 0)`,
-            })
-            .from(matkaBets)
-            .where(
-              and(
-                eq(matkaBets.tenant, tenant),
-                inArray(matkaBets.userId, playerIds),
-                gte(matkaBets.createdAt, thirtyDaysAgo),
-                lte(matkaBets.createdAt, now)
-              )
-            )
-            .groupBy(matkaBets.userId),
-          db
-            .select({
-              userId: matkaBets.userId,
-              ggr: sql<number>`COALESCE(SUM(${matkaBets.betAmount}::numeric - COALESCE(${matkaBets.actualWin}, 0)::numeric), 0)`,
-            })
-            .from(matkaBets)
-            .where(
-              and(
-                eq(matkaBets.tenant, tenant),
-                inArray(matkaBets.userId, playerIds),
-                gte(matkaBets.createdAt, sixtyDaysAgo),
-                lte(matkaBets.createdAt, thirtyDaysAgo)
-              )
-            )
-            .groupBy(matkaBets.userId),
-        ]);
-
-      const toMap = <T extends { userId: number }>(rows: T[], key: keyof T) =>
-        new Map(rows.map((r) => [r.userId, Number((r as any)[key] ?? 0)]));
-      const sportsCurrentMap = toMap(sportsCurrent, 'ggr');
-      const sportsPrevMap = toMap(sportsPrevious, 'ggr');
-      const casinoCurrentMap = toMap(casinoCurrent, 'ggr');
-      const casinoPrevMap = toMap(casinoPrevious, 'ggr');
-      const matkaCurrentMap = toMap(matkaCurrent, 'ggr');
-      const matkaPrevMap = toMap(matkaPrevious, 'ggr');
-
-      let depositCurrentMap = new Map<number, number>();
-      let depositPrevMap = new Map<number, number>();
-      let withdrawalCurrentMap = new Map<number, number>();
-      let withdrawalPrevMap = new Map<number, number>();
-      let manualDepCurrent = new Map<number, number>();
-      let manualDepPrev = new Map<number, number>();
-      let manualWithCurrent = new Map<number, number>();
-      let manualWithPrev = new Map<number, number>();
-
-      if (!allCommission) {
-        const regularIds = playerTypes
-          ? playerIds.filter(id => playerTypes.get(id) !== 'COMMISSION_AGENT_PLAYER')
-          : playerIds;
-
-        if (regularIds.length > 0) {
-          // 30/60-day deposit & withdrawal totals bucket by the date money actually moved
-          // (admin approval), not the request date.
-          const depSettledAt = settlementDateExpr(depositRequests.reviewedAt, depositRequests.createdAt);
-          const wdSettledAt = settlementDateExpr(withdrawalRequests.reviewedAt, withdrawalRequests.createdAt);
-          const [depCur, depPrev, withCur, withPrev] = await Promise.all([
-            db.select({ userId: depositRequests.userId, total: sql<number>`COALESCE(SUM(${depositRequests.amount}::numeric), 0)` })
-              .from(depositRequests)
-              .where(and(eq(depositRequests.tenant, tenant), inArray(depositRequests.userId, regularIds), eq(depositRequests.status, 'APPROVED' as any), gte(depSettledAt, thirtyDaysAgo), lte(depSettledAt, now)))
-              .groupBy(depositRequests.userId),
-            db.select({ userId: depositRequests.userId, total: sql<number>`COALESCE(SUM(${depositRequests.amount}::numeric), 0)` })
-              .from(depositRequests)
-              .where(and(eq(depositRequests.tenant, tenant), inArray(depositRequests.userId, regularIds), eq(depositRequests.status, 'APPROVED' as any), gte(depSettledAt, sixtyDaysAgo), lte(depSettledAt, thirtyDaysAgo)))
-              .groupBy(depositRequests.userId),
-            db.select({ userId: withdrawalRequests.userId, total: sql<number>`COALESCE(SUM(${withdrawalRequests.amount}::numeric), 0)` })
-              .from(withdrawalRequests)
-              .where(and(eq(withdrawalRequests.tenant, tenant), inArray(withdrawalRequests.userId, regularIds), eq(withdrawalRequests.status, 'COMPLETED' as any), gte(wdSettledAt, thirtyDaysAgo), lte(wdSettledAt, now)))
-              .groupBy(withdrawalRequests.userId),
-            db.select({ userId: withdrawalRequests.userId, total: sql<number>`COALESCE(SUM(${withdrawalRequests.amount}::numeric), 0)` })
-              .from(withdrawalRequests)
-              .where(and(eq(withdrawalRequests.tenant, tenant), inArray(withdrawalRequests.userId, regularIds), eq(withdrawalRequests.status, 'COMPLETED' as any), gte(wdSettledAt, sixtyDaysAgo), lte(wdSettledAt, thirtyDaysAgo)))
-              .groupBy(withdrawalRequests.userId),
-          ]);
-          depositCurrentMap = toMap(depCur, 'total');
-          depositPrevMap = toMap(depPrev, 'total');
-          withdrawalCurrentMap = toMap(withCur, 'total');
-          withdrawalPrevMap = toMap(withPrev, 'total');
-
-          const walletRows = await db.select({ userId: wallets.userId, walletId: wallets.id }).from(wallets).where(and(eq(wallets.tenant, tenant), inArray(wallets.userId, regularIds)));
-          const walletIds = walletRows.map((r) => r.walletId);
-          const walletUserMap = new Map(walletRows.map((r) => [r.walletId, r.userId]));
-          if (walletIds.length > 0) {
-            const [manDepCur, manDepPrv, manWithCur, manWithPrv] = await Promise.all([
-              db.select({ walletId: ledgerEntries.walletId, total: sql<number>`COALESCE(SUM(ABS(NULLIF(${ledgerEntries.meta}->>'originalAmount', '')::numeric)), 0)` })
-                .from(ledgerEntries).where(and(eq(ledgerEntries.tenant, tenant), inArray(ledgerEntries.walletId, walletIds), eq(ledgerEntries.type, 'credit'), sql`${ledgerEntries.meta} IS NOT NULL`, sql`(${ledgerEntries.meta}->>'type' IN ('deposit', 'admin_adjustment'))`, sql`(${ledgerEntries.meta}->>'depositRequestId' IS NULL OR ${ledgerEntries.meta}->>'depositRequestId' = '')`, gte(ledgerEntries.createdAt, thirtyDaysAgo), lte(ledgerEntries.createdAt, now))).groupBy(ledgerEntries.walletId),
-              db.select({ walletId: ledgerEntries.walletId, total: sql<number>`COALESCE(SUM(ABS(NULLIF(${ledgerEntries.meta}->>'originalAmount', '')::numeric)), 0)` })
-                .from(ledgerEntries).where(and(eq(ledgerEntries.tenant, tenant), inArray(ledgerEntries.walletId, walletIds), eq(ledgerEntries.type, 'credit'), sql`${ledgerEntries.meta} IS NOT NULL`, sql`(${ledgerEntries.meta}->>'type' IN ('deposit', 'admin_adjustment'))`, sql`(${ledgerEntries.meta}->>'depositRequestId' IS NULL OR ${ledgerEntries.meta}->>'depositRequestId' = '')`, gte(ledgerEntries.createdAt, sixtyDaysAgo), lte(ledgerEntries.createdAt, thirtyDaysAgo))).groupBy(ledgerEntries.walletId),
-              db.select({ walletId: ledgerEntries.walletId, total: sql<number>`COALESCE(SUM(ABS(NULLIF(${ledgerEntries.meta}->>'originalAmount', '')::numeric)), 0)` })
-                .from(ledgerEntries).where(and(eq(ledgerEntries.tenant, tenant), inArray(ledgerEntries.walletId, walletIds), eq(ledgerEntries.type, 'debit'), sql`${ledgerEntries.meta} IS NOT NULL`, sql`(${ledgerEntries.meta}->>'type' IN ('withdrawal', 'admin_adjustment'))`, gte(ledgerEntries.createdAt, thirtyDaysAgo), lte(ledgerEntries.createdAt, now))).groupBy(ledgerEntries.walletId),
-              db.select({ walletId: ledgerEntries.walletId, total: sql<number>`COALESCE(SUM(ABS(NULLIF(${ledgerEntries.meta}->>'originalAmount', '')::numeric)), 0)` })
-                .from(ledgerEntries).where(and(eq(ledgerEntries.tenant, tenant), inArray(ledgerEntries.walletId, walletIds), eq(ledgerEntries.type, 'debit'), sql`${ledgerEntries.meta} IS NOT NULL`, sql`(${ledgerEntries.meta}->>'type' IN ('withdrawal', 'admin_adjustment'))`, gte(ledgerEntries.createdAt, sixtyDaysAgo), lte(ledgerEntries.createdAt, thirtyDaysAgo))).groupBy(ledgerEntries.walletId),
-            ]);
-            for (const r of manDepCur) { const uid = walletUserMap.get(r.walletId); if (uid !== undefined) manualDepCurrent.set(uid, Number(r.total ?? 0)); }
-            for (const r of manDepPrv) { const uid = walletUserMap.get(r.walletId); if (uid !== undefined) manualDepPrev.set(uid, Number(r.total ?? 0)); }
-            for (const r of manWithCur) { const uid = walletUserMap.get(r.walletId); if (uid !== undefined) manualWithCurrent.set(uid, Number(r.total ?? 0)); }
-            for (const r of manWithPrv) { const uid = walletUserMap.get(r.walletId); if (uid !== undefined) manualWithPrev.set(uid, Number(r.total ?? 0)); }
-          }
-        }
-      }
-
+      const [current, previous] = await Promise.all([
+        this.settledPlayerPL(playerIds, tenant, { from: thirtyDaysAgo, to: now }),
+        this.settledPlayerPL(playerIds, tenant, { from: sixtyDaysAgo, to: thirtyDaysAgo }),
+      ]);
       for (const playerId of playerIds) {
         const stats = statsMap.get(playerId);
         if (!stats) continue;
-        const currentGGR =
-          (sportsCurrentMap.get(playerId) ?? 0) +
-          (casinoCurrentMap.get(playerId) ?? 0) +
-          (matkaCurrentMap.get(playerId) ?? 0);
-        const previousGGR =
-          (sportsPrevMap.get(playerId) ?? 0) +
-          (casinoPrevMap.get(playerId) ?? 0) +
-          (matkaPrevMap.get(playerId) ?? 0);
-        const currentDep =
-          (depositCurrentMap.get(playerId) ?? 0) + (manualDepCurrent.get(playerId) ?? 0);
-        const previousDep =
-          (depositPrevMap.get(playerId) ?? 0) + (manualDepPrev.get(playerId) ?? 0);
-        const currentWith =
-          (withdrawalCurrentMap.get(playerId) ?? 0) + (manualWithCurrent.get(playerId) ?? 0);
-        const previousWith =
-          (withdrawalPrevMap.get(playerId) ?? 0) + (manualWithPrev.get(playerId) ?? 0);
-        const currentPL = currentGGR - (currentDep - currentWith);
-        const previousPL = previousGGR - (previousDep - previousWith);
-        if (currentPL > previousPL) stats.plTrend = 'up';
-        else if (currentPL < previousPL) stats.plTrend = 'down';
-        else stats.plTrend = 'neutral';
+        const currentPL = current.get(playerId) ?? 0;
+        const previousPL = previous.get(playerId) ?? 0;
+        stats.plTrend = currentPL > previousPL ? 'up' : currentPL < previousPL ? 'down' : 'neutral';
       }
     } catch (error) {
     }
