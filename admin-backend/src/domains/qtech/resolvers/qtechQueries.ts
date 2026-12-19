@@ -57,11 +57,16 @@ export function qtechAdminMessage(error: QtechReportingError): string {
   return ADMIN_MESSAGES[error.kind] ?? ADMIN_MESSAGES.unavailable
 }
 
-async function askQtech<T>(call: () => Promise<T>): Promise<T> {
+/** The history page sends no dates, so its refusal must not tell the admin to check them. */
+const HISTORY_PAGE_REFUSED = "QTech did not accept the request for this player's history page. Try again later."
+
+async function askQtech<T>(call: () => Promise<T>, validationMessage?: string): Promise<T> {
   try {
     return await call()
   } catch (err) {
-    if (err instanceof QtechReportingError) throw new Error(qtechAdminMessage(err))
+    if (err instanceof QtechReportingError) {
+      throw new Error(err.kind === 'validation' && validationMessage ? validationMessage : qtechAdminMessage(err))
+    }
     throw err
   }
 }
@@ -148,14 +153,15 @@ export function createQtechQueryResolvers(deps: QtechQueryDeps) {
     qtechPlayerServiceUrl: async (_: unknown, args: { playerId?: unknown }, ctx: any): Promise<{ url: string }> => {
       deps.requireAccess(ctx)
       const { userId, tenant } = await deps.resolvePlayer(ctx, args.playerId)
-      const [timeZone, currency] = await Promise.all([deps.timeZoneOf(tenant), deps.currencyOf(tenant)])
+      const currency = await deps.currencyOf(tenant)
       const url = await askQtech(async () => {
-        const answer = await deps.client.playerServiceUrl({ playerId: String(userId), currency, country: QTECH_COUNTRY, lang: QTECH_LANG, timeZone })
+        // No time zone: QT refuses "Asia/Kolkata" here (TIME_ZONE_NOT_SUPPORTED) and the field is optional.
+        const answer = await deps.client.playerServiceUrl({ playerId: String(userId), currency, country: QTECH_COUNTRY, lang: QTECH_LANG })
         // The admin opens this in a new tab, so anything but a web address is treated as no answer.
         const link = httpUrl(answer)
         if (!link) throw new QtechReportingError('unavailable', 'QT service-url returned a link that is not http(s)')
         return link
-      })
+      }, HISTORY_PAGE_REFUSED)
       return { url }
     },
   }

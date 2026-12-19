@@ -125,19 +125,37 @@ test('NGR asks for the items of one player in the given window', async () => {
   assert.equal(calls[1].headers['Time-Zone'], 'Asia/Kolkata')
 })
 
-test('the service URL posts the player wallet details and returns the url', async () => {
+test('the service URL posts the player wallet details (no time zone) and returns the url', async () => {
   const { calls, client } = clientWith([TOKEN, [200, { url: 'https://ps.qt.invalid/abc' }]])
-  const url = await client.playerServiceUrl({ playerId: '42', currency: 'INR', country: 'IN', lang: 'en_US', timeZone: 'Asia/Kolkata' })
+  const url = await client.playerServiceUrl({ playerId: '42', currency: 'INR', country: 'IN', lang: 'en_US' })
   assert.equal(url, 'https://ps.qt.invalid/abc')
   assert.equal(calls[1].method, 'POST')
   assert.equal(calls[1].url, 'https://qt.invalid/v1/players/42/service-url')
   assert.equal(calls[1].headers['Content-Type'], 'application/json')
-  assert.deepEqual(JSON.parse(calls[1].body!), { currency: 'INR', country: 'IN', lang: 'en_US', timeZone: 'Asia/Kolkata' })
+  assert.deepEqual(JSON.parse(calls[1].body!), { currency: 'INR', country: 'IN', lang: 'en_US' })
 })
 
 test('a service URL answer without a url is unavailable', async () => {
   const { client } = clientWith([TOKEN, [200, {}]])
-  assert.equal(await kindOf(() => client.playerServiceUrl({ playerId: '42', currency: 'INR', country: 'IN', lang: 'en_US', timeZone: 'Asia/Kolkata' })), 'unavailable')
+  assert.equal(await kindOf(() => client.playerServiceUrl({ playerId: '42', currency: 'INR', country: 'IN', lang: 'en_US' })), 'unavailable')
+})
+
+test("a refused call keeps QT's error code (both spellings QT uses); anything else in the body is dropped", async () => {
+  const codeOf = async (body: unknown) => {
+    const { client } = clientWith([TOKEN, [400, body]])
+    try {
+      await client.playerServiceUrl({ playerId: '42', currency: 'INR', country: 'IN', lang: 'en_US' })
+    } catch (err) {
+      assert.ok(err instanceof QtechReportingError)
+      assert.equal(err.kind, 'validation')
+      return err.qtCode
+    }
+    throw new Error('expected the call to fail')
+  }
+  assert.equal(await codeOf({ errorcode: 'TIME_ZONE_NOT_SUPPORTED', errormessage: 'Time zone is not available.' }), 'TIME_ZONE_NOT_SUPPORTED')
+  assert.equal(await codeOf({ code: 'VALIDATION_ERROR', message: 'The request could not be processed due to validation error.' }), 'VALIDATION_ERROR')
+  assert.equal(await codeOf({ errorcode: 'see https://qt.invalid/x?token=abc' }), undefined)
+  assert.equal(await codeOf('not json'), undefined)
 })
 
 test('422 is a validation failure; a 5xx is unavailable', async () => {

@@ -8,7 +8,8 @@
  * retry when QT answers 401. That client is on the launch path and is deliberately not shared.
  *
  * Nothing secret reaches a log line or an error message: the token request carries the password in
- * its query string, so neither a URL nor a response body is ever logged or thrown.
+ * its query string, so neither a URL nor a response body is ever logged or thrown. A refused report
+ * call keeps only QT's error code (QTECH_CODE: capitals, digits and underscores), so the log says why.
  */
 
 const LOG_PREFIX = '[QtechReporting]'
@@ -32,12 +33,20 @@ export function qtechTokenLifetimeMs(expiresIn: unknown): number {
 
 export type QtechReportingErrorKind = 'not_configured' | 'auth' | 'validation' | 'unavailable' | 'timeout'
 
-/** A failed QT call. `kind` is all a caller needs; the message is safe to log. */
+/** A failed QT call. `kind` is all a caller needs; the message is safe to log. `qtCode` is QT's own error code. */
 export class QtechReportingError extends Error {
-  constructor(readonly kind: QtechReportingErrorKind, message: string, readonly status?: number) {
+  constructor(readonly kind: QtechReportingErrorKind, message: string, readonly status?: number, readonly qtCode?: string) {
     super(message)
     this.name = 'QtechReportingError'
   }
+}
+
+/** QT's error code from a refusal body: `errorcode` (what QT sends) or `code` (the manual's spelling). */
+const QTECH_CODE = /^[A-Z0-9_]{1,64}$/
+async function qtErrorCode(res: Response): Promise<string | undefined> {
+  const data = (await res.json().catch(() => null)) as { errorcode?: unknown; code?: unknown } | null
+  const code = data && typeof data === 'object' ? data.errorcode ?? data.code : undefined
+  return typeof code === 'string' && QTECH_CODE.test(code) ? code : undefined
 }
 
 export interface QtechReportingConfig {
@@ -63,12 +72,15 @@ export interface QtechPageQuery {
   timeZone: string
 }
 
+/**
+ * The history page's request. No `timeZone`: it is optional, and QT answers 400 TIME_ZONE_NOT_SUPPORTED to
+ * "Asia/Kolkata" (asiasport, 2026-12-19), so sending the whitelabel's zone broke the page.
+ */
 export interface QtechServiceUrlParams {
   playerId: string
   currency: string
   country: string
   lang: string
-  timeZone: string
 }
 
 export interface QtechReportingClient {
@@ -179,9 +191,10 @@ export function createQtechReportingClient(deps: QtechReportingDeps): QtechRepor
         throw new QtechReportingError('auth', `QT ${label} failed: 401`, 401)
       }
       if (res.status === 404 && notFoundAsNull) return null
-      console.error(`${LOG_PREFIX} ${label} failed`, { status: res.status })
+      const qtCode = await qtErrorCode(res)
+      console.error(`${LOG_PREFIX} ${label} failed`, { status: res.status, qtCode })
       const kind: QtechReportingErrorKind = res.status === 422 || res.status === 400 ? 'validation' : 'unavailable'
-      throw new QtechReportingError(kind, `QT ${label} failed: ${res.status}`, res.status)
+      throw new QtechReportingError(kind, `QT ${label} failed: ${res.status}${qtCode ? ` ${qtCode}` : ''}`, res.status, qtCode)
     }
     throw new QtechReportingError('unavailable', `QT ${label} failed`)
   }
@@ -210,11 +223,11 @@ export function createQtechReportingClient(deps: QtechReportingDeps): QtechRepor
     async ngrPlayer({ playerId, from, to, timeZone }) {
       return authed<unknown>('ngr-player', `/v1/ngr-player?${search({ playerId, from, to, embed: 'items' })}`, { method: 'GET', headers: zone(timeZone) })
     },
-    async playerServiceUrl({ playerId, currency, country, lang, timeZone }) {
+    async playerServiceUrl({ playerId, currency, country, lang }) {
       const data = await authed<{ url?: unknown }>('service-url', `/v1/players/${encodeURIComponent(playerId)}/service-url`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ currency, country, lang, timeZone }),
+        body: JSON.stringify({ currency, country, lang }),
       })
       if (typeof data?.url !== 'string' || !data.url) throw new QtechReportingError('unavailable', 'QT service-url returned no url')
       return data.url

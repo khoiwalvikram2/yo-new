@@ -136,10 +136,21 @@ test("NGR is the player's own row over the chosen window", async () => {
   assert.equal((await other.resolvers.qtechPlayerNgr(null, { playerId: '7' }, ctx)).hasActivity, false)
 })
 
-test("the history page is asked for in the whitelabel's currency and zone", async () => {
+test("the history page is asked for in the whitelabel's currency, with no time zone", async () => {
+  // QT answers 400 TIME_ZONE_NOT_SUPPORTED to timeZone "Asia/Kolkata" here (asiasport, 2026-12-19); the field is optional.
   const h = harness({}, { currencyOf: async () => 'BDT', timeZoneOf: async () => 'Asia/Dhaka' })
   assert.deepEqual(await h.resolvers.qtechPlayerServiceUrl(null, { playerId: '42' }, ctx), { url: 'https://ps.qt.invalid/abc' })
-  assert.deepEqual(h.calls[0], ['playerServiceUrl', { playerId: '42', currency: 'BDT', country: 'IN', lang: 'en_US', timeZone: 'Asia/Dhaka' }])
+  assert.deepEqual(h.calls[0], ['playerServiceUrl', { playerId: '42', currency: 'BDT', country: 'IN', lang: 'en_US' }])
+})
+
+test('a refused history page names the page, not dates (the button sends none)', async () => {
+  const h = harness({ playerServiceUrl: async () => { throw new QtechReportingError('validation', 'QT service-url failed: 400', 400) } })
+  await assert.rejects(h.resolvers.qtechPlayerServiceUrl(null, { playerId: '42' }, ctx), (err: Error) => {
+    assert.match(err.message, /^QTech did not accept the request/)
+    assert.match(err.message, /history page/)
+    assert.doesNotMatch(err.message, /date/i)
+    return true
+  })
 })
 
 test('a history link that is not a web address is not handed to the browser', async () => {
