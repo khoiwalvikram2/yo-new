@@ -108,30 +108,31 @@ test('the provider pill comes first and straddles the art\'s bottom edge, led by
   assert.ok(dot.includes('border-radius: var(--ui-radius)'), 'a pseudo-element is outside the radius policy');
 });
 
-test('poster and wide rows drop their own tile frame and wear the card\'s', () => {
-  const css = read(SHEET);
-  assertDeclares(css, 'html body .nova-lobby :is(.nova-lobby-track, .nova-lobby-grid):is(.is-poster, .is-wide) > .nova-lobby-tile', [
-    'padding: 0',
-    'border: 0',
-    '--ui-radius: 12px',
-  ]);
-  // Poster: the square art keeps its blurred frame (the tile's), and the strip under it is dark.
-  assertDeclares(css, 'html body .nova-lobby .is-poster .nova-game-card', ['background: transparent']);
-  assertDeclares(css, 'html body .nova-lobby .is-poster .nova-game-card .nova-game-copy', [
-    'padding-top: 100%',
-    'background: var(--card-label-bg) content-box',
-  ]);
-  // Wide: the art on the left, the pill and the name centred beside it, clear of the Play label in the corner.
-  assertDeclares(css, 'html body .nova-lobby .is-wide .nova-game-card .nova-game-copy', [
-    'justify-content: center',
-    'padding: 8px 12px 30px calc(48% + 12px)',
-  ]);
-  assertDeclares(css, 'html body .nova-lobby .is-wide .nova-game-card .nova-game-copy > p', ['margin: 0']);
-});
-
 test('the card colours stay the same in light and dark mode', () => {
   const css = read(SHEET);
   for (const token of ['--card-label-bg', '--card-label-ink', '--card-label-pill', '--card-label-dot'])
     assert.match(css, new RegExp(`${token}: #[0-9A-Fa-f]{6}; /\\* theme: fixed \\*/`), token);
   assert.doesNotMatch(css, /html\.dark/, 'one look in both modes');
+});
+
+test('a soft tinted shadow rises from the very bottom of the card, under the game name, up into the picture (owner 2026-12-28)', () => {
+  const css = read(SHEET);
+  const shade = rule(css, `${CARD} .nova-game-art-shade`);
+  assert.ok(shade, 'the art shade is styled (casino-lobby.css hides it otherwise)');
+  assert.match(shade, /display: block;/);
+  assert.match(shade, /inset: 0;/, 'the whole card: "jha provider name and game name hai usk niche se"');
+  assert.doesNotMatch(shade, /aspect-ratio/, 'not the picture only');
+  assert.match(shade, /z-index: 0;/, 'above the picture, under the hover wash (z-index 1) and Play Now');
+  assert.match(shade, /opacity: 1;/);
+  // Tinted with the site's action colour (owner 2026-12-28: "jo set hai pink type ka color usi type ka casino card ka
+  // shadow ... admin me change krne se bhi change ho jaye"): --mb-red is that colour, set from the admin's player theme.
+  const background = shade.match(/background: ([^;]+);/)[1];
+  assert.match(background, /^linear-gradient\(0deg, color-mix\(in srgb, var\(--mb-red\) \d+%, var\(--card-label-bg\)\) 0, /, 'the glow starts at the card\'s bottom edge, under the name');
+  assert.match(background, /color-mix\(in srgb, var\(--mb-red\) \d+%, var\(--card-label-bg\)\) 46px, /, 'still dark at the top of the name strip, so the picture fades into it');
+  assert.match(background, /color-mix\(in srgb, var\(--mb-red\) \d+%, transparent\) calc\(46px \+ \d+%\), /, 'a faint haze over the bottom of the picture');
+  assert.match(background, /transparent calc\(46px \+ \d+%\)\)$/, 'and the top of the picture stays clear');
+  assert.doesNotMatch(background, /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|gold/i, 'no fixed colour: the admin colour or nothing');
+  assert.match(read('../shared/src/theme/playerTheme.ts'), /'--mb-red': c\.action,/, 'the admin player theme sets --mb-red from its action colour');
+  assert.match(read('src/lib/playerTheme.ts'), /shared\/src\/theme\/playerTheme/, 'and this app applies that theme');
+  assert.match(shade, /pointer-events: none;/);
 });

@@ -84,3 +84,18 @@ test('home Casino lounge: pill provider, white Play capsule on the feature, cent
   has(`${LG} .lg-grid .lg-enter`, 'opacity: 1');
   has(`${LG} .lg-grid .lg-cell:nth-child(7n+1) .lg-enter`, 'background: var(--cin-cta)');
 });
+
+// Home Live Casino / Slots rows (owner 2026-12-28: "home page k es section me bhi hone chaiye"): the same tinted shadow as
+// the lobby's casino cards rises from the bottom of each tile, under the name, in the admin's action colour (--mb-red).
+test('home game rows: the casino cards\' tinted bottom shadow, in the admin action colour', () => {
+  const css = read('src/styles/cinema.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const selector = 'html body .nova-ex-home .gw-home-strip .nova-ex-tile:not(.is-skeleton)::after';
+  const match = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(m => m[1].split(',').map(s => s.trim()).includes(selector));
+  assert.ok(match, `a rule for ${selector}`);
+  const body = match[2];
+  for (const d of ['content: ""', 'position: absolute', 'inset: 0', 'z-index: 1', 'pointer-events: none']) assert.ok(body.includes(d), d);
+  const home = body.match(/background: ([^;]+);/)[1];
+  const lobby = read('src/styles/casino-card-label.css').replace(/\/\*[\s\S]*?\*\//g, '').match(/\.nova-game-art-shade \{[^}]*background: ([^;]+);/)[1];
+  assert.equal(home, lobby.replace(/--card-label-bg/g, '--strip-card'), 'one shadow on every casino card');
+  assert.match(home, /var\(--mb-red\)/);
+});

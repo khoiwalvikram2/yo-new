@@ -237,35 +237,73 @@ test('casino concurrency is bounded and results preserve the configured order', 
   assert.equal(JSON.stringify(await promise), '[2,4,6,8,10]'); assert.equal(peak, 3);
 });
 
-test('casino publishes the first ready category, ignores obsolete providers, and loads slots page 2 without overlapping page 1', async () => {
-  const observers = [], pending = [], calls = [];
-  class IO { constructor(callback) { this.callback = callback; this.targets = []; observers.push(this); } observe(target) { this.targets.push(target); } disconnect() { this.targets = []; } }
+test('lobby catalogue and search: an equal providers array asks nothing again, and StrictMode asks each page once', async () => {
+  const calls = [];
+  const api = {
+    getCasinoCategories: async () => ok([{ name: 'Roulette' }]),
+    getCasinoGames: async input => { calls.push(input); return { meta: { total: 1, page: 1 }, data: [{ gameId: `${input.category ?? input.search ?? 'all'}-1`, name: 'Game', category: 'live' }] }; },
+  };
+  const router = { useLocation: () => ({ pathname: '/casino', search: '?q=roul' }), useNavigate: () => () => {} };
+  const load = loader({ '@/lib/api/user': api, 'react-router-dom': router }, baseGlobals);
+  const { useLobbyCatalogue } = load('src/components/casino/useLobbyCatalogue.ts');
+  const { useLobbySearch } = load('src/components/casino/useLobbySearch.ts');
+  let catalogue, search;
+  function Probe({ providers }) {
+    catalogue = useLobbyCatalogue('live', providers, null);
+    search = useLobbySearch('live', providers);
+    return null;
+  }
+  const element = providers => React.createElement(React.StrictMode, null, React.createElement(Probe, { providers }));
+  const view = render(element(['Evolution']));
+  await waitFor(() => assert.equal(catalogue.tabsReady, true));
+  await waitFor(() => assert.equal(search.status, 'ready'), { timeout: 2000 });
+  const count = where => calls.filter(where).length;
+  assert.equal(count(input => input.category == null && input.search == null), 1, 'the All page once');
+  assert.equal(count(input => input.category === 'Roulette'), 1, 'each category once');
+  assert.equal(count(input => input.search === 'roul'), 1, 'the search once');
+  view.rerender(element(['Evolution']));
+  await new Promise(resolve => setTimeout(resolve, 450));
+  assert.equal(calls.length, 3, 'a new array with the same providers asks nothing');
+  assert.equal(catalogue.tabsReady, true, 'the tabs stay');
+  assert.equal(search.status, 'ready', 'the results stay');
+  view.rerender(element(['Ezugi']));
+  await waitFor(() => assert.equal(count(input => input.category == null && input.search == null && input.providers?.[0] === 'Ezugi'), 1));
+  view.unmount();
+});
+
+test('slots lobby shows the first ready category, ignores obsolete providers, and Load more asks page 2 without repeating page 1', async () => {
+  const pending = [], calls = [];
   const game = (id, provider) => ({ gameId: String(id), name: `Game ${id}`, category: 'slots', provider });
-  const api = { getCasinoCategories: async () => ok([{ name: 'Featured', type: 'slots' }, { name: 'Video Slots', type: 'slots' }]),
-    getCasinoGames: input => { calls.push(input); const d = deferred(); pending.push({ ...d, input }); return d.promise; }, getCasinoSummary: async () => ok([]) };
-  const tile = ({ item }) => React.createElement('span', { 'data-testid': 'game' }, item.gameId);
-  const CategorySections = loader({ 'react-i18next': common['react-i18next'], '@/lib/api/user': api,
-    './CategorySlider': mod(({ items }) => React.createElement('div', null, items.map(item => React.createElement(tile, { key: item.gameId, item })))),
-    './LobbyTile': mod(tile), './CategoryHeaderControls': mod(({ onToggle }) => React.createElement('button', { onClick: onToggle }, 'Expand')),
-    './lobbyScroll': { scrollBehavior: () => 'auto' }, './lobbyModel': { categoryIconSrc: value => value, rowShape: () => 'classic' },
-  }, { ...baseGlobals, IntersectionObserver: IO })('src/components/casino/CategorySections.tsx').default;
-  dom.window.HTMLElement.prototype.scrollIntoView = function () {};
-  const element = providers => React.createElement(MemoryRouter, null, React.createElement(CategorySections, { slotsOnly: true, providers }));
+  const api = { getCasinoCategories: async () => ok([{ name: 'Featured', order: 1 }, { name: 'Video Slots', order: 2 }]),
+    getCasinoGames: input => { calls.push(input); const d = deferred(); pending.push({ ...d, input }); return d.promise; } };
+  const { useLobbyCatalogue } = loader({ '@/lib/api/user': api }, baseGlobals)('src/components/casino/useLobbyCatalogue.ts');
+  const waiting = where => pending.filter(p => !p.done && Object.entries(where).every(([key, value]) => JSON.stringify(p.input[key]) === JSON.stringify(value)));
+  const settle = (where, answer) => { for (const p of waiting(where)) { p.done = true; p.resolve(answer); } };
+  let latest;
+  function Probe({ providers }) {
+    latest = useLobbyCatalogue('slots', providers, null);
+    return React.createElement('div', null, (latest.shelves.featured?.items ?? []).map(item => React.createElement('span', { key: item.gameId, 'data-testid': 'game' }, item.gameId)));
+  }
+  // StrictMode runs every effect twice in development: the lobby must still ask once per scope that counts.
+  const element = providers => React.createElement(React.StrictMode, null, React.createElement(Probe, { providers }));
   const view = render(element(['old']));
-  await waitFor(() => assert.equal(pending.length, 2));
-  await act(async () => pending[0].resolve({ meta: { total: 96, page: 1, hasMore: true }, data: Array.from({ length: 48 }, (_, i) => game(i + 1, 'old')) }));
-  assert.equal(view.getAllByTestId('game').length, 48); // second category is still pending
+  await waitFor(() => assert.ok(waiting({ category: 'Featured', providers: ['old'] }).length > 0));
+  for (const input of calls) { assert.equal(input.slots, true); assert.equal(input.limit, 24); assert.equal('sort' in input, false); }
+  await act(async () => settle({ category: 'Featured', providers: ['old'] }, { meta: { total: 48, page: 1, hasMore: true }, data: Array.from({ length: 24 }, (_, i) => game(i + 1, 'old')) }));
+  assert.equal(view.getAllByTestId('game').length, 24); // Video Slots is still pending
   view.rerender(element(['new'])); assert.equal(view.queryByTestId('game'), null);
-  await waitFor(() => assert.equal(pending.length, 4));
-  await act(async () => pending[2].resolve({ meta: { total: 96, page: 1, hasMore: true }, data: Array.from({ length: 48 }, (_, i) => game(i + 1, 'new')) }));
-  await act(async () => pending[1].resolve({ meta: { total: 1, page: 1 }, data: [game('obsolete', 'old')] }));
+  await waitFor(() => assert.ok(waiting({ category: 'Featured', providers: ['new'] }).length > 0));
+  await act(async () => settle({ category: 'Featured', providers: ['new'] }, { meta: { total: 48, page: 1, hasMore: true }, data: Array.from({ length: 24 }, (_, i) => game(i + 1, 'new')) }));
+  await act(async () => settle({ providers: ['old'] }, { meta: { total: 1, page: 1 }, data: [game('obsolete', 'old')] }));
   assert.doesNotMatch(view.container.textContent, /obsolete/);
-  fireEvent.click(view.getByRole('button', { name: 'Expand' }));
-  const infinite = observers.findLast(o => o.targets.some(t => t.hasAttribute('data-infinite-sentinel')));
-  act(() => { void infinite.callback([{ isIntersecting: true }]); });
-  assert.equal(calls.at(-1).page, 2); assert.equal(calls.at(-1).limit, 48);
-  await act(async () => pending[4].resolve({ meta: { total: 96, page: 2, hasMore: false }, data: Array.from({ length: 48 }, (_, i) => game(i + 49, 'new')) }));
+  assert.equal(latest.shelves.featured.items[0].provider, 'new');
+  assert.ok(Object.values(latest.shelves).every(shelf => (shelf?.items ?? []).every(item => item.provider === 'new')), 'no shelf holds an old-provider game');
+  act(() => { latest.loadMore('featured'); latest.loadMore('featured'); });
+  const pageTwo = calls.filter(input => input.page === 2);
+  assert.equal(pageTwo.length, 1); assert.deepEqual({ ...pageTwo[0] }, { slots: true, category: 'Featured', page: 2, limit: 24, providers: ['new'] });
+  await act(async () => settle({ page: 2 }, { meta: { total: 48, page: 2, hasMore: false }, data: Array.from({ length: 24 }, (_, i) => game(i + 25, 'new')) }));
   const ids = view.getAllByTestId('game').map(node => node.textContent);
-  assert.equal(ids.length, 96); assert.equal(new Set(ids).size, 96);
-  await act(async () => pending[3].resolve(ok([])));
+  assert.equal(ids.length, 48); assert.equal(new Set(ids).size, 48);
+  assert.equal(latest.shelves.featured.hasMore, false);
+  await act(async () => settle({}, ok([])));
 });

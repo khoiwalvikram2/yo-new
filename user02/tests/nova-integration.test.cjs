@@ -37,7 +37,6 @@ function app({ features = { sportsEnabled: true, casinoEnabled: true, matkaEnabl
     [path.join(root, 'src/components/nova/exchange-home/CrashZone.tsx')]: marker('crash-zone'),
     [path.join(root, 'src/components/nova/exchange-home/ProviderShowcase.tsx')]: marker('casino-providers'),
     [path.join(root, 'src/components/casino/TopCasinoSlider.tsx')]: marker('casino-slider'),
-    [path.join(root, 'src/components/casino/UserGamesSection.tsx')]: marker('casino-catalogue'),
     [path.join(root, 'src/components/Banners.tsx')]: marker('advertisements'),
     [path.join(root, 'src/components/sidebar/SportsList.tsx')]: marker('sport-navigation'),
     [path.join(root, 'src/components/sidebar/navData.ts')]: { sports: [] },
@@ -363,10 +362,10 @@ test('a provider tile opens the lobby where that studio has more games, filtered
 
 test('the lobbies follow ?providers= without bouncing the URL', () => {
   const hook = fs.readFileSync(path.join(root, 'src/components/casino/useProvidersParam.ts'), 'utf8');
-  for (const page of ['src/pages/Casino.tsx', 'src/pages/Slots.tsx']) {
+  for (const page of ['src/components/casino/CasinoLobby.tsx']) {
     const source = fs.readFileSync(path.join(root, page), 'utf8');
     assert.match(source, /= useProvidersParam\(\)/, `${page} keeps its provider filter in the URL through the shared hook`);
-    assert.doesNotMatch(source, /params\.get\("providers"\)/, `${page} no longer syncs the URL by hand (the two effects ping-ponged)`);
+    assert.doesNotMatch(source, /params\.get\(["']providers["']\)/, `${page} does not sync the URL by hand (the two effects ping-ponged)`);
   }
   // The write-back runs only when the selection changes, and compares before writing.
   assert.match(hook, /\}, \[providers, navigate\]\);/);
@@ -441,9 +440,9 @@ test('sports off: no sports rail and no empty side column, so desktop has equal 
   const read = file => fs.readFileSync(path.join(root, file), 'utf8');
   const layout = read('src/layouts/MainLayout.tsx');
   assert.match(layout, /const \{ sportsEnabled \} = useFeatureFlags\(\);/);
-  assert.match(layout, /const shellMode = isLobbyPage \? " nova-shell-lobby" : sportsEnabled \? "" : " nova-shell-nosports";/);
+  assert.match(layout, /const shellMode = isLobbyPage \|\| !sportsEnabled \? " nova-shell-nosports" : "";/);
   assert.match(layout, /nova-shell-matchbook\$\{shellMode\}/);
-  assert.match(layout, /: sportsEnabled \? <Sidebar \/> : null\}/, 'the sports rail is left out, not just hidden');
+  assert.match(layout, /\{sportsEnabled && !isLobbyPage \? <Sidebar \/> : null\}/, 'the sports rail is left out, not just hidden');
   const trader = read('src/styles/trader.css');
   assert.match(trader, /@media \(min-width: 801px\) \{[^@]*html \.nova-shell-matchbook\.nova-shell-nosports \{ grid-template-columns: minmax\(0, 1fr\); \}\s*html \.nova-shell-matchbook\.nova-shell-nosports > \.nova-workspace \{ grid-column: 1; \}/);
   const css = read('src/components/nova/exchange-home/nova-exchange-home.css');
@@ -865,7 +864,7 @@ test('light neutral sports and casino controls do not use white text', () => {
     'src/components/sports/LeagueAccordion.tsx',
     'src/components/sports/TopSportsSlider.tsx',
     'src/components/sport-event/MarketHeader.tsx',
-    'src/components/casino/CasinoSearch.tsx',
+    'src/components/casino/CasinoLobby.tsx',
   ];
   for (const relative of noWhiteText) {
     const source = fs.readFileSync(path.join(root, relative), 'utf8');
@@ -1392,7 +1391,7 @@ test('an unmatched sport offers a filter reset without reporting an API failure'
 
 test('casino card uses the semantic NOVA anatomy, accessible controls and honest errors', () => {
   const source = fs.readFileSync(path.join(root, 'src/components/casino/CasinoCard.tsx'), 'utf8');
-  const userGames = fs.readFileSync(path.join(root, 'src/components/casino/UserGamesSection.tsx'), 'utf8');
+  const userGames = fs.readFileSync(path.join(root, 'src/components/casino/useUserGameLists.ts'), 'utf8');
   const css = fs.readFileSync(path.join(root, 'src/styles/nova.css'), 'utf8');
   assert.match(source, /nova-game-card group/);
   assert.match(source, /className="nova-game-art"/);
@@ -1404,8 +1403,9 @@ test('casino card uses the semantic NOVA anatomy, accessible controls and honest
   assert.match(css, /html\.dark \.nova-game-art-shade/);
   assert.match(source, /const isLikeControlled = item\.isLiked !== undefined/);
   assert.match(source, /if \(isLikeControlled\) return/);
-  assert.match(userGames, /isLiked: game\.isLiked \?\? false/);
-  assert.match(userGames, /onLike=\{onLike \? \(nextLiked\)/);
+  // The lobby's Liked games carry isLiked, and Recent games take it from the liked list, so a card's heart is controlled.
+  assert.match(userGames, /\.map\(item => \(\{ \.\.\.item, isLiked: true \}\)\)/);
+  assert.match(userGames, /isLiked: likedIds\.has\(item\.gameId\)/);
   assert.doesNotMatch(source, /catch \(err\) \{\s*\/\/ rollback/);
 });
 
@@ -1413,6 +1413,7 @@ test('casino catalogue follows NOVA four-three-two geometry and removes invented
   const css = fs.readFileSync(path.join(root, 'src/styles/nova.css'), 'utf8');
   const featured = fs.readFileSync(path.join(root, 'src/components/FeaturedGames.tsx'), 'utf8');
   const casino = fs.readFileSync(path.join(root, 'src/pages/Casino.tsx'), 'utf8');
+  const lobby = fs.readFileSync(path.join(root, 'src/components/casino/CasinoLobby.tsx'), 'utf8');
   assert.match(css, /\.nova-game-grid \{[^}]*repeat\(4,/);
   assert.match(css, /@media \(max-width: 1250px\)[\s\S]*?\.nova-game-grid \{ grid-template-columns: repeat\(3,/);
   assert.match(css, /@media \(max-width: 560px\)[\s\S]*?\.nova-game-grid \{ grid-template-columns: repeat\(2,/);
@@ -1420,8 +1421,8 @@ test('casino catalogue follows NOVA four-three-two geometry and removes invented
   // An override (even an empty one) is authoritative: the API hook is disabled and nothing is merged in.
   assert.match(featured, /useFeaturedCasinoGames\(variant, itemsOverride === undefined\)/);
   assert.match(featured, /const featuredList = itemsOverride \?\? dynamicItems;/);
-  // The lobby (2026-10-15) uses the home page's Matchbook bar and rows; see tests/casino-lobby.test.cjs.
-  assert.match(casino, /className="nova-ex-grid nova-lobby"/);
+  // The lobby ("D · Tabs + Grid", 2026-12-28) keeps the home page's grid tokens; see tests/casino-lobby.test.cjs.
+  assert.match(lobby, /className="nova-ex-grid nova-lobby"/);
   assert.doesNotMatch(casino, /<FeaturedGames|<TopCasinoSlider/);
 });
 
@@ -1438,16 +1439,16 @@ test('redesigned footer has explicit dark surfaces and replaces the detached sup
   assert.doesNotMatch(css, /footer div:has/);
 });
 
-test('casino provider filter is a rail drawer and sticky category headers do not collide', () => {
+test('casino provider filter lists providers by name, and only the lobby\'s line tabs stick', () => {
   const drawer = fs.readFileSync(path.join(root, 'src/components/casino/ProviderFilterDrawer.tsx'), 'utf8');
   const lobbyCss = fs.readFileSync(path.join(root, 'src/components/casino/casino-lobby.css'), 'utf8');
   const css = fs.readFileSync(path.join(root, 'src/index.css'), 'utf8');
   assert.match(drawer, /matchMedia\('\(min-width: 801px\)'\)/);
   assert.match(drawer, /className="nova-panel nova-rail-panel nova-provider-panel"/);
   assert.doesNotMatch(drawer, /charAt\(0\)/, 'providers are listed by name, not grouped A-Z');
-  // Only the lobby's category strip sticks (under the site header); rows scroll beneath it.
-  assert.match(lobbyCss, /\.nova-lobby-tabs \{ position: sticky; top: var\(--header-height, 64px\);/);
-  assert.match(lobbyCss, /\.nova-lobby-section \{[^}]*scroll-margin-top: calc\(var\(--header-height, 64px\) \+ 62px\)/);
+  // Only the lobby's line tabs stick (under the site header); the grid scrolls beneath them.
+  assert.match(lobbyCss, /\.nova-lobby-line-tabs \{\s*position: sticky;\s*top: var\(--header-height, 64px\);/);
+  assert.equal((lobbyCss.match(/position: sticky/g) || []).length, 1);
   assert.match(css, /--category-bar-height: 3\.75rem/);
 });
 

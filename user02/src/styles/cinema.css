@@ -240,6 +240,18 @@ html body .nova-ex-home .gw-home-strip .nova-ex-tile:not(.is-skeleton):is(:hover
 html body .nova-ex-home .gw-home-strip .nova-ex-tile:focus-visible { outline: 2px solid var(--mb-focus); outline-offset: 2px; }
 html body .nova-ex-home .gw-home-strip .nova-ex-tile-art { --ui-radius: 0px; border: 0; background: var(--strip-pill); }
 html body .nova-ex-home .gw-home-strip .nova-ex-tile-art::after { display: none; }
+/* The casino cards' tinted shadow (owner 2026-12-28: "home page k es section me bhi hone chaiye"; casino-card-label.css
+   draws the same one on the lobby cards): from the tile's bottom edge, under the name, in the admin's action colour
+   (--mb-red), fading up into the art. Above the art and the LIVE tag (clear up there), under the play layer and the name. */
+html body .nova-ex-home .gw-home-strip .nova-ex-tile:not(.is-skeleton)::after {
+  --ui-radius: 0px;
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(0deg, color-mix(in srgb, var(--mb-red) 40%, var(--strip-card)) 0, color-mix(in srgb, var(--mb-red) 12%, var(--strip-card)) 46px, color-mix(in srgb, var(--mb-red) 10%, transparent) calc(46px + 22%), transparent calc(46px + 46%));
+  pointer-events: none;
+}
 html body .nova-ex-home .gw-home-strip .nova-ex-tile-art img { transition: transform .4s ease; }
 html body .nova-ex-home .gw-home-strip .nova-ex-tile:hover .nova-ex-tile-art img { transform: scale(1.04); }
 html body .nova-ex-home .gw-home-strip.is-live .nova-ex-tile-live { --ui-radius: 6px; top: 8px; left: 8px; padding: 2px 7px; }
@@ -506,12 +518,8 @@ html body .nova-lobby .nova-game-art::after {
   font-family: var(--mb-font);
   font-weight: 700;
 }
-/* The lounge's Play Now / Join table: the neutral page capsule, not the accent. */
+/* The lobby's primary button (Try again): the neutral page capsule, not the accent. */
 html body .nova-lobby .nova-lobby-btn.is-primary { --ui-radius: 999px; border-color: var(--cin-page-cta); color: var(--cin-on-page-cta); background: var(--cin-page-cta); font-weight: 700; }
 html body .nova-lobby .nova-lobby-btn.is-primary:hover:not(:disabled) { border-color: var(--cin-page-cta-hover); color: var(--cin-on-page-cta); background: var(--cin-page-cta-hover); }
 html body .nova-lobby .nova-lobby-btn.is-primary small { color: var(--cin-page-cta); background: var(--cin-on-page-cta); }
-html body .nova-lobby-section > .nova-ex-section-head h2 { font-family: var(--mb-font-display); font-size: 22px; letter-spacing: -.015em; }
-@media (max-width: 639px) {
-  html body .nova-lobby-section > .nova-ex-section-head h2 { font-size: 19px; }
-}
 

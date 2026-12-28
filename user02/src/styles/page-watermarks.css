@@ -22,9 +22,7 @@
 html.dark :is(#casino-main, #slots-main, .nova-ex-grid.nova-sx, .nova-ex-grid.nova-ex-home)::after,
 html.dark #slots-main::before { background: color-mix(in srgb, var(--mb-red) 30%, transparent); }
 
-/* The lobby's category panels and the Matka market cards let the mark through, a little; game cards, number tiles
-   and buttons stay solid */
-:is(#casino-main, #slots-main) .nova-lobby-section { background: color-mix(in srgb, var(--lobby-panel) 70%, transparent); }
+/* The Matka market cards let the mark through, a little; game cards, number tiles and buttons stay solid */
 .m99-kit.gw-matka.gw-matka-refresh .m99-market-board-card { background: color-mix(in srgb, var(--m99-surface) 78%, transparent); }
 .m99-kit.gw-matka.gw-matka-refresh .dep-board { background: color-mix(in srgb, var(--dep-band) 72%, transparent); }
 

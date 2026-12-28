@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 const parse = (search: string) => (new URLSearchParams(search).get("providers") || "").split(",").filter(Boolean);
@@ -30,5 +30,9 @@ export function useProvidersParam() {
     if (parse(nextSearch).join(",") !== parse(search).join(",")) navigate({ pathname, search: nextSearch }, { replace: true });
   }, [providers, navigate]);
 
-  return [providers, setProviders] as const;
+  // An equal pick (All providers tapped again, the drawer applied unchanged) keeps the same array: a new one would read
+  // as a change to every hook that depends on the selection, and the lobby would reload.
+  const choose = useCallback((next: string[]) => setProviders(current => (current.join(",") === next.join(",") ? current : next)), []);
+
+  return [providers, choose] as const;
 }

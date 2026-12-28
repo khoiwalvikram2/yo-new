@@ -11,7 +11,7 @@ Cinema Night replaces the Trader Desk (DESIGN-TRADER.md). A backup of the Trader
   - `THEME_MODE_VERSION` is '5', so picks saved under the light Trader Desk are dropped.
   - index.html paints dark before any script runs.
   - The admin's Default Theme (App Configuration → Branding & Theme) still wins over the built-in default, and a visitor's own pick wins over both.
-- **Game cards: the earlier label, without the gold ("golden border ko chodekr baki ... waise hi kr do phle wala").** The card is a rounded dark tile with no border. Under the art the provider pill (green dot, a faint white edge) straddles the art's bottom edge, and the game name sits centred in the dark strip below it. On hover the art dims and a white "Play Now" capsule appears. This is `src/styles/casino-card-label.css`, the last stylesheet in main.tsx. It replaced the plain D tile ("D wala card") the owner had first picked.
+- **Game cards: the earlier label, without the gold ("golden border ko chodekr baki ... waise hi kr do phle wala").** The card is a rounded dark tile with no border. Under the art the provider pill (green dot, a faint white edge) straddles the art's bottom edge, and the game name sits centred in the dark strip below it. A soft shadow rises from the very bottom of the card, under the game name, up into the art (owner 2026-12-28: "bottom se shadow and fade ... jha provider name and game name hai usk niche se"), tinted with the site's action colour `--mb-red` (pink today, the sign-in button's colour), so an admin colour change recolours it too. The home page's Live Casino and Slots rows (GameStrip, cinema.css) draw the same shadow on their tiles. On hover the art dims and a white "Play Now" capsule appears. This is `src/styles/casino-card-label.css`, the last stylesheet in main.tsx. It replaced the plain D tile ("D wala card") the owner had first picked.
 - **Nothing is borrowed from user01's look.** That means no graphite bar and no dark gold.
 - **Pink always, never the admin's colours (owner 2026-12-17: "color gold hi rkha hai").** An admin Player Theme had painted the site gold (#B45309) over the pink. user02 now applies no Player Theme colours: `applyPlayerTheme` only removes the old style block. The Default Theme (light/dark) and the sports icon set still come from the admin.
 - **The banner stays where it was ("jha banner section tha vha banner section hi rhega").** The home opens with the adverts (PromotionFolio), as before. The game hero that was briefly built above them was removed.
@@ -32,7 +32,7 @@ The key colours below are a valid shared player theme; tests/theme-literals.test
 - **Links:** #D70040 in light mode and #FF6482 in dark mode.
 - **Primary buttons are a neutral capsule, not the pink:**
   - Deposit and Register (they sit on black): white with black text in both modes (`--cin-cta`).
-  - The lobby's Play Now and Join table (they sit on the page): near-black with white text on light pages, white with black text on dark ones (`--cin-page-cta`).
+  - The lobby's Load more, its selected provider pill and Try again (they sit on the page): near-black with white text on light pages, white with black text on dark ones (`--cin-page-cta`).
 - **Admin themes:** none apply to the colours (see above). The brand and chrome shades in matchbook-tokens.css are playerThemeTokens' own output for these key colours, so a future change back would stay consistent.
 
 ## Type
@@ -44,7 +44,7 @@ The key colours below are a valid shared player theme; tests/theme-literals.test
 ## Layers
 
 - **matchbook-tokens.css:** every `--mb-*` token.
-- **trader.css:** still loaded. It keeps the layout rules the tests pin: header heights, the 88px lobby rail, the no-sports grid and the guest phone band.
+- **trader.css:** still loaded. It keeps the layout rules the tests pin: header heights, the no-sports grid (which /casino and /slots now use too) and the guest phone band.
 - **cinema.css:** loaded last (main.tsx). It repaints the following:
   - **Header:** black glass with a blur. It is solid black on light pages, where translucent black would look grey.
   - **Nav:** the current page sits in a frosted pill.
@@ -65,7 +65,14 @@ The key colours below are a valid shared player theme; tests/theme-literals.test
     - The feature tile carries a white Play capsule.
     - The other tiles show one white round button in the centre on hover, in place of the dark corner squares.
     - Phones have no hover, so tiles keep a small glass corner button, and it stays put after a tap. The numbered chips are glass pills.
-  - **Lobby:** the neutral buttons described above. The tiles' label is casino-card-label.css, loaded after cinema.css.
+  - **Lobby, "D · Tabs + Grid" (owner 2026-12-28: "esko maine approve kiya"):** /casino and /slots are one component, `CasinoLobby` (`kind` "live" or "slots"), with no left column. Design doc: docs/superpowers/specs/2026-12-28-user02-casino-slots-tabs-grid-design.md.
+    - Not full screen (owner 2026-12-28: "left and right side se gap hone chahye", then "thoda jada gap ... dono side se"): the lobby is a centred column 1280px wide, so wide screens get an equal gap on both sides (about 320px each at 1920px); six grid columns still fit.
+    - The title row: the h1 ("Casino" / "Slots") and a 300px search. Phones have no title row (owner 2026-12-28; the h1 stays for screen readers): the search is a pill field in the provider line, after the "All providers ▾" button (the whole line on Recently played and Liked).
+    - Sticky text line tabs: All, the admin's categories with games, then Recently played and Liked for a signed-in player. The current tab is ink over a 2px pink line. The tab is `?cat=`.
+    - One line of provider pills that scrolls sideways ("All providers" first; a selected pill is the page capsule). Phones get one "All providers ▾" button that opens the provider drawer. Hidden on Recent and Liked.
+    - **All lists each category as its own section, as before D** (owner 2026-12-28: "jaise phle category waise game show hote the waise hi show hone"): the category name, See All (opens that category's tab) and round arrows, over two lines of tiles that scroll sideways together (one page, 24 games; fewer than six stay on one line). The tiles take the grid's column width, so a desktop window shows six (five, four, three) whole columns; phones swipe with 3.3 tiles in view and no arrows. Sections appear from the top as categories answer, so a late one never pushes a row down; with no category the All tab is the grid.
+    - A category tab (and search, Recent, Liked) is one grid, `repeat(auto-fill, minmax(196px, 1fr))` (six columns at 1440px and 1280px; three on phones), then a white Load more capsule: 24 games a page. No sort: the backend ignores it.
+    - No hero, no lounge band and no rail. The tiles' label is casino-card-label.css, loaded after cinema.css.
 
 ## Not built
 

@@ -145,9 +145,6 @@
 .nova-ex-section-all { margin-left: auto; color: var(--ex-link); font-size: 14px; font-weight: 600; white-space: nowrap; }
 .nova-ex-section-all:hover { color: var(--mb-link-hover); text-decoration: underline; }
 .nova-ex-section-head .nova-ex-section-all { color: var(--mb-chrome-link); }
-/* The casino lobby paints its section heads as light panels. */
-.nova-lobby-section > .nova-ex-section-head .nova-ex-section-all { color: var(--mb-link); }
-.nova-lobby-section > .nova-ex-section-head .nova-ex-section-all:hover { color: var(--mb-link-hover); }
 .nova-ex-section-arrows { display: inline-flex; flex: 0 0 auto; gap: 4px; margin-left: 4px; }
 .nova-ex-section-arrows button {
   display: grid;
