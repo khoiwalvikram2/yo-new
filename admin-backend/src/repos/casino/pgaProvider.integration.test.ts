@@ -112,7 +112,7 @@ test('Generate categories: PGA off places none of its games; PGA on adds the agg
     const on = await membership()
     assert.deepEqual(on.get(ids.jili_Aviator2), ['casino:crash-games'], 'placed by PGA game type, not by name')
     assert.deepEqual(on.get(ids.jili_FishHunter), ['casino:others'])
-    assert.deepEqual(on.get(ids.ezugi_Baccarat), ['live_casino:live-baccarat'])
+    assert.deepEqual(on.get(ids.ezugi_Baccarat), ['casino:baccarat'], 'a live table joins the Baccarat category (owner 2026-12-28)')
     assert.deepEqual(on.get(ids.jili_MegaJackpot), ['slots:jackpot-slots'])
     assert.deepEqual(on.get(ids.jili_Keno), ['casino:lottery'])
   })

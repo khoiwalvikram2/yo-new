@@ -172,8 +172,11 @@ test('Lounge collections stay out of normal casino category navigation', { skip:
   assert.deepEqual(await repo.getCasinoGamesList({ tenant: f.tenant, slots: true }), [])
 }))
 
-test('Migration provisioning creates three empty Lounge defaults idempotently and preserves existing category assignments', { skip: !testDatabaseUrl }, async () => scenario(async (f, tx) => {
+// One home lounge per admin tab (owner 2026-12-28): the Live Casino tab reads live_casino and casino, so a tenant whose
+// lounge sits on main 'casino' gets no second one on live_casino.
+test('Migration provisioning creates one empty Lounge per admin tab idempotently and preserves existing category assignments', { skip: !testDatabaseUrl }, async () => scenario(async (f, tx) => {
   const original = await f.category({ type: 'featured', name: 'Existing tenant selection', order: 4, isActive: false })
+  const foreignLounge = await f.category({ tenantId: f.foreignTenant, mainCategory: 'casino', slug: 'casino-lounge' })
   const game = await f.game()
   await f.assign(original.id, game.id, 7)
   const beforeAssignments = await tx.select().from(schema.casinoCategoryGames).where(eq(schema.casinoCategoryGames.categoryId, original.id))
@@ -183,25 +186,28 @@ test('Migration provisioning creates three empty Lounge defaults idempotently an
   assert.equal(await provisionCasinoLounge(client), 0)
   const categories = await tx.select().from(schema.casinoCategories).where(eq(schema.casinoCategories.tenantId, f.tenant))
   const lounge = categories.filter(category => category.type === 'lounge')
-  assert.equal(lounge.length, 3)
-  assert.deepEqual(lounge.map(category => category.mainCategory).sort(), ['casino', 'live_casino', 'slots'])
+  assert.equal(lounge.length, 2)
+  assert.deepEqual(lounge.map(category => category.mainCategory).sort(), ['live_casino', 'slots'])
   assert.ok(lounge.every(category => category.name === 'Casino lounge' && category.slug === 'casino-lounge' && category.isActive))
   const memberships = await tx.select().from(schema.casinoCategoryGames).where(inArray(schema.casinoCategoryGames.categoryId, lounge.map(category => category.id)))
   assert.equal(memberships.length, 0)
   assert.deepEqual(categories.find(category => category.id === original.id), original)
   assert.deepEqual(await tx.select().from(schema.casinoCategoryGames).where(eq(schema.casinoCategoryGames.categoryId, original.id)), beforeAssignments)
+  const foreign = (await tx.select().from(schema.casinoCategories).where(eq(schema.casinoCategories.tenantId, f.foreignTenant))).filter(category => category.type === 'lounge')
+  assert.deepEqual(foreign.map(category => category.mainCategory).sort(), ['casino', 'slots'], 'the Live Casino tab already had its lounge on main casino')
+  assert.ok(foreign.some(category => category.id === foreignLounge.id))
 }))
 
-test('New-tenant shared seeding creates only three empty Lounge defaults and is safe to repeat', { skip: !testDatabaseUrl }, async () => scenario(async (f, tx) => {
+test('New-tenant shared seeding creates one empty Lounge per admin tab and is safe to repeat', { skip: !testDatabaseUrl }, async () => scenario(async (f, tx) => {
   await f.game()
   await seedEmptyCasinoLounge(tx, f.tenant)
   const first = await tx.select().from(schema.casinoCategories).where(eq(schema.casinoCategories.tenantId, f.tenant))
   await seedEmptyCasinoLounge(tx, f.tenant)
   const second = await tx.select().from(schema.casinoCategories).where(eq(schema.casinoCategories.tenantId, f.tenant))
-  assert.equal(first.length, 3)
+  assert.equal(first.length, 2)
   assert.deepEqual(second, first)
-  assert.equal(CASINO_LOUNGE_DEFAULT_CATEGORIES.length, 3)
-  assert.deepEqual(second.map(category => category.mainCategory).sort(), ['casino', 'live_casino', 'slots'])
+  assert.equal(CASINO_LOUNGE_DEFAULT_CATEGORIES.length, 2)
+  assert.deepEqual(second.map(category => category.mainCategory).sort(), ['live_casino', 'slots'])
   assert.ok(second.every(category => category.type === 'lounge' && category.name === 'Casino lounge' && category.slug === 'casino-lounge' && category.order === 90 && category.isActive))
   assert.equal((await tx.select().from(schema.casinoCategoryGames).where(inArray(schema.casinoCategoryGames.categoryId, second.map(category => category.id)))).length, 0)
   assert.equal((await tx.select().from(schema.casinoCategories).where(eq(schema.casinoCategories.tenantId, f.foreignTenant))).length, 0)

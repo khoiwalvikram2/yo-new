@@ -1,16 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { mergedCategoryKey } from '@shared/casino/liveCategoryMerge.js'
 import { QTECH_DEFAULT_CASINO_CATEGORIES, getQtechCategorySlugsForGame } from './qtechCategoryTemplate.js'
 
-const slugsIn = (main: string) => new Set(QTECH_DEFAULT_CASINO_CATEGORIES.filter(c => c.mainCategory === main && c.type !== 'lounge').map(c => c.slug))
-
-test('template: GW slugs and names kept (no duplicate tab beside GMAG), extras after them, lounges included', () => {
+// Owner 2026-12-28: one category per game type on the Live Casino tab, so live twins ("Live Roulette") fold into the
+// casino category ("Roulette") and the other live categories drop "Live" from their names.
+test('template: one category per game type; GW slugs kept, extras after them, one lounge per admin tab', () => {
   const byKey = new Map(QTECH_DEFAULT_CASINO_CATEGORIES.map(c => [`${c.mainCategory}:${c.slug}`, c]))
-  // The categories GAP/GMAG already create, with the same name and order.
+  // The categories GAP/GMAG also create, with the same name and order.
   const gw: Array<[string, string, string, number]> = [
-    ['live_casino', 'live-roulette', 'Live Roulette', 1], ['live_casino', 'live-blackjack', 'Live Blackjack', 2],
-    ['live_casino', 'live-baccarat', 'Live Baccarat', 3], ['live_casino', 'live-game-shows', 'Live Game Shows', 4],
-    ['live_casino', 'live-teen-patti', 'Live Teen Patti', 5],
+    ['live_casino', 'live-game-shows', 'Game Shows', 4], ['live_casino', 'live-teen-patti', 'Teen Patti', 5],
     ['casino', 'indian-games', 'Indian Games', 1], ['casino', 'blackjack', 'Blackjack', 2], ['casino', 'roulette', 'Roulette', 3],
     ['casino', 'baccarat', 'Baccarat', 4], ['casino', 'poker', 'Poker', 5], ['casino', 'table-games', 'Table Games', 6],
     ['slots', 'classic-slots', 'Classic Slots', 1], ['slots', 'video-slots', 'Video Slots', 2],
@@ -22,24 +21,27 @@ test('template: GW slugs and names kept (no duplicate tab beside GMAG), extras a
     assert.equal(c!.name, name)
     assert.equal(c!.order, order)
   }
+  for (const gone of ['live-roulette', 'live-blackjack', 'live-baccarat', 'live-poker', 'live-others']) assert.ok(!byKey.has(`live_casino:${gone}`), `${gone} folded into its casino category`)
+  assert.ok(QTECH_DEFAULT_CASINO_CATEGORIES.every(c => !/\blive\b/i.test(c.name)), 'no name says Live')
   assert.equal(byKey.size, QTECH_DEFAULT_CASINO_CATEGORIES.length, 'no (tab, slug) twice')
   for (const main of ['live_casino', 'casino', 'slots']) {
     const orders = QTECH_DEFAULT_CASINO_CATEGORIES.filter(c => c.mainCategory === main && c.type !== 'lounge').map(c => c.order)
     assert.equal(new Set(orders).size, orders.length, `${main}: orders are unique`)
-    assert.ok(QTECH_DEFAULT_CASINO_CATEGORIES.some(c => c.mainCategory === main && c.type === 'lounge'), `${main}: lounge kept`)
   }
+  assert.deepEqual(QTECH_DEFAULT_CASINO_CATEGORIES.filter(c => c.type === 'lounge').map(c => c.mainCategory), ['live_casino', 'slots'], 'one lounge per admin tab')
 })
 
-test('every slug the mapper can return exists in the template, in that tab', () => {
+test('every category the mapper can put a game in exists in the template', () => {
   const samples = ['Roulette', 'Blackjack', 'Baccarat', 'Crazy Time', 'Teen Patti', 'Andar Bahar', 'Dragon Tiger', 'Sic Bo',
     "Casino Hold'em", 'Aviator', 'Scratch Gold', 'Keno', 'Virtual Football', 'Craps', 'Fishing Kingdom',
-    'Fruit Classic', 'Mega Moolah', 'Bonanza Megaways', 'Book of Dead']
+    'Fruit Classic', 'Mega Moolah', 'Bonanza Megaways', 'Book of Dead', 'Fan Tan']
+  const keys = new Set(QTECH_DEFAULT_CASINO_CATEGORIES.filter(c => c.type !== 'lounge').map(c => `${c.mainCategory}:${c.slug}`))
   for (const main of ['live_casino', 'casino', 'slots'] as const) {
-    const slugs = slugsIn(main)
     for (const name of samples) {
-      for (const s of getQtechCategorySlugsForGame(main, name, '', null)) assert.ok(slugs.has(s), `${main}: ${name} -> ${s}`)
+      for (const s of getQtechCategorySlugsForGame(main, name, '', null)) assert.ok(keys.has(mergedCategoryKey(main, s)), `${main}: ${name} -> ${s}`)
     }
   }
+  assert.equal(mergedCategoryKey('live_casino', getQtechCategorySlugsForGame('live_casino', 'Lightning Roulette', '', null)[0]!), 'casino:roulette')
 })
 
 test('live casino games', () => {

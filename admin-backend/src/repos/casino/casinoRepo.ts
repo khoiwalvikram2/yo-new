@@ -4,6 +4,7 @@ import { casinoApiProviders, casinoGames, casinoMainCategoryEnum, casinoVendors,
 import type { CasinoCategoryDbType } from '@src/domains/casino/categoryType.js'
 import { adminTabOf, onMainCategory } from './liveCasinoTab.js'
 import { CASINO_LOUNGE_DEFAULT_CATEGORIES } from '@shared/casino/defaultLounge.js'
+import { mergeLiveTemplate, mergedCategoryKey } from '@shared/casino/liveCategoryMerge.js'
 import { isDefaultOffCasinoProvider, switchOffProviderForTenantsWithoutSetting } from '@shared/casino/defaultOffProviders.js'
 import { QTECH_PROVIDER_KEY } from '@shared/casino/qtechCatalogue.js'
 import { PGA_PROVIDER_KEY } from '@shared/casino/pgaApi.js'
@@ -1735,40 +1736,20 @@ export function getCategorySlugsForGame(
 }
 
 /** Home lounge games are selected by the admin, separately for each catalog scope. */
-/** Default category template for Gap Casino (same slugs as GMAG for merged behaviour when both enabled). */
-export const GAP_DEFAULT_CASINO_CATEGORIES: Array<{
+type CasinoCategoryTemplate = Array<{
   mainCategory: CasinoMainCategory
   name: string
   slug: string
   order: number
   type?: CasinoCategoryDbType
-}> = [
-  { mainCategory: 'live_casino', name: 'Live Roulette', slug: 'live-roulette', order: 1, type: 'general' },
-  { mainCategory: 'live_casino', name: 'Live Blackjack', slug: 'live-blackjack', order: 2, type: 'general' },
-  { mainCategory: 'live_casino', name: 'Live Baccarat', slug: 'live-baccarat', order: 3, type: 'general' },
-  { mainCategory: 'live_casino', name: 'Live Game Shows', slug: 'live-game-shows', order: 4, type: 'general' },
-  { mainCategory: 'live_casino', name: 'Live Teen Patti', slug: 'live-teen-patti', order: 5, type: 'general' },
-  { mainCategory: 'casino', name: 'Indian Games', slug: 'indian-games', order: 1, type: 'general' },
-  { mainCategory: 'casino', name: 'Blackjack', slug: 'blackjack', order: 2, type: 'general' },
-  { mainCategory: 'casino', name: 'Roulette', slug: 'roulette', order: 3, type: 'general' },
-  { mainCategory: 'casino', name: 'Baccarat', slug: 'baccarat', order: 4, type: 'general' },
-  { mainCategory: 'casino', name: 'Poker', slug: 'poker', order: 5, type: 'general' },
-  { mainCategory: 'casino', name: 'Table Games', slug: 'table-games', order: 6, type: 'general' },
-  { mainCategory: 'slots', name: 'Classic Slots', slug: 'classic-slots', order: 1, type: 'general' },
-  { mainCategory: 'slots', name: 'Video Slots', slug: 'video-slots', order: 2, type: 'general' },
-  { mainCategory: 'slots', name: 'Jackpot Slots', slug: 'jackpot-slots', order: 3, type: 'general' },
-  { mainCategory: 'slots', name: 'Megaways Slots', slug: 'megaways-slots', order: 4, type: 'general' },
-  ...CASINO_LOUNGE_DEFAULT_CATEGORIES,
-]
+}>
 
-/** Default category template for GMAG Casino (same slugs as Gap for merged behaviour when both enabled). */
-export const GMAG_DEFAULT_CASINO_CATEGORIES: Array<{
-  mainCategory: CasinoMainCategory
-  name: string
-  slug: string
-  order: number
-  type?: CasinoCategoryDbType
-}> = [
+/**
+ * Default category template for Gap Casino (same slugs as GMAG for merged behaviour when both enabled). Written as
+ * live/casino twins, then folded (owner 2026-12-28): one category per game type on the Live Casino tab, so
+ * "Live Roulette" joins "Roulette" and the other live categories lose "Live" (shared liveCategoryMerge).
+ */
+export const GAP_DEFAULT_CASINO_CATEGORIES: CasinoCategoryTemplate = mergeLiveTemplate([
   { mainCategory: 'live_casino', name: 'Live Roulette', slug: 'live-roulette', order: 1, type: 'general' },
   { mainCategory: 'live_casino', name: 'Live Blackjack', slug: 'live-blackjack', order: 2, type: 'general' },
   { mainCategory: 'live_casino', name: 'Live Baccarat', slug: 'live-baccarat', order: 3, type: 'general' },
@@ -1785,7 +1766,27 @@ export const GMAG_DEFAULT_CASINO_CATEGORIES: Array<{
   { mainCategory: 'slots', name: 'Jackpot Slots', slug: 'jackpot-slots', order: 3, type: 'general' },
   { mainCategory: 'slots', name: 'Megaways Slots', slug: 'megaways-slots', order: 4, type: 'general' },
   ...CASINO_LOUNGE_DEFAULT_CATEGORIES,
-]
+])
+
+/** Default category template for GMAG Casino (same slugs as Gap for merged behaviour when both enabled), folded the same way. */
+export const GMAG_DEFAULT_CASINO_CATEGORIES: CasinoCategoryTemplate = mergeLiveTemplate([
+  { mainCategory: 'live_casino', name: 'Live Roulette', slug: 'live-roulette', order: 1, type: 'general' },
+  { mainCategory: 'live_casino', name: 'Live Blackjack', slug: 'live-blackjack', order: 2, type: 'general' },
+  { mainCategory: 'live_casino', name: 'Live Baccarat', slug: 'live-baccarat', order: 3, type: 'general' },
+  { mainCategory: 'live_casino', name: 'Live Game Shows', slug: 'live-game-shows', order: 4, type: 'general' },
+  { mainCategory: 'live_casino', name: 'Live Teen Patti', slug: 'live-teen-patti', order: 5, type: 'general' },
+  { mainCategory: 'casino', name: 'Indian Games', slug: 'indian-games', order: 1, type: 'general' },
+  { mainCategory: 'casino', name: 'Blackjack', slug: 'blackjack', order: 2, type: 'general' },
+  { mainCategory: 'casino', name: 'Roulette', slug: 'roulette', order: 3, type: 'general' },
+  { mainCategory: 'casino', name: 'Baccarat', slug: 'baccarat', order: 4, type: 'general' },
+  { mainCategory: 'casino', name: 'Poker', slug: 'poker', order: 5, type: 'general' },
+  { mainCategory: 'casino', name: 'Table Games', slug: 'table-games', order: 6, type: 'general' },
+  { mainCategory: 'slots', name: 'Classic Slots', slug: 'classic-slots', order: 1, type: 'general' },
+  { mainCategory: 'slots', name: 'Video Slots', slug: 'video-slots', order: 2, type: 'general' },
+  { mainCategory: 'slots', name: 'Jackpot Slots', slug: 'jackpot-slots', order: 3, type: 'general' },
+  { mainCategory: 'slots', name: 'Megaways Slots', slug: 'megaways-slots', order: 4, type: 'general' },
+  ...CASINO_LOUNGE_DEFAULT_CATEGORIES,
+])
 
 /** Hardcoded multi-category template when default tenant has no categories. Used for new and backfilled whitelabels. */
 export const HARDCODED_CASINO_CATEGORY_TEMPLATE = GAP_DEFAULT_CASINO_CATEGORIES
@@ -1855,10 +1856,13 @@ export async function provisionDefaultCasinoCategoriesForTenant(
 
   // 2) Target tenant existing categories (by main + slug) – build before fallback so fallback is idempotent
   const targetSlugSet = new Set<string>()
+  // One home lounge per admin tab: the Live Casino tab's may sit on main 'casino' (owner 2026-12-28).
+  const loungeTabs = new Set<CasinoMainCategory>()
   for (const main of mainCategories) {
     const list = await listCasinoCategoriesDb(targetTenant, main)
     for (const c of list) {
       targetSlugSet.add(`${c.mainCategory}:${c.slug}`)
+      if (c.type === 'lounge') loungeTabs.add(adminTabOf(c.mainCategory as CasinoMainCategory))
     }
   }
 
@@ -1867,6 +1871,7 @@ export async function provisionDefaultCasinoCategoriesForTenant(
     for (const spec of HARDCODED_CASINO_CATEGORY_TEMPLATE) {
       const key = `${spec.mainCategory}:${spec.slug}`
       if (targetSlugSet.has(key)) continue
+      if (spec.type === 'lounge' && loungeTabs.has(adminTabOf(spec.mainCategory))) continue
       await createCasinoCategoryDb(targetTenant, {
         mainCategory: spec.mainCategory,
         name: spec.name,
@@ -1876,6 +1881,7 @@ export async function provisionDefaultCasinoCategoriesForTenant(
       })
       result.categoriesCreated++
       targetSlugSet.add(key)
+      if (spec.type === 'lounge') loungeTabs.add(adminTabOf(spec.mainCategory))
     }
   }
 
@@ -1884,6 +1890,7 @@ export async function provisionDefaultCasinoCategoriesForTenant(
   for (const t of templateCategories) {
     const key = `${t.mainCategory}:${t.slug}`
     if (targetSlugSet.has(key)) continue
+    if (t.type === 'lounge' && loungeTabs.has(adminTabOf(t.mainCategory))) continue
     await createCasinoCategoryDb(targetTenant, {
       mainCategory: t.mainCategory,
       type: t.type,
@@ -1896,6 +1903,7 @@ export async function provisionDefaultCasinoCategoriesForTenant(
     })
     result.categoriesCreated++
     targetSlugSet.add(key)
+    if (t.type === 'lounge') loungeTabs.add(adminTabOf(t.mainCategory))
   }
   }
 
@@ -1903,10 +1911,11 @@ export async function provisionDefaultCasinoCategoriesForTenant(
   // until an admin explicitly assigns them through Casino Categories.
   for (const spec of CASINO_LOUNGE_DEFAULT_CATEGORIES) {
     const key = `${spec.mainCategory}:${spec.slug}`
-    if (targetSlugSet.has(key)) continue
+    if (targetSlugSet.has(key) || loungeTabs.has(adminTabOf(spec.mainCategory))) continue
     await createCasinoCategoryDb(targetTenant, spec)
     result.categoriesCreated++
     targetSlugSet.add(key)
+    loungeTabs.add(adminTabOf(spec.mainCategory))
   }
 
   // 4) Assign games to categories
@@ -1918,7 +1927,8 @@ export async function provisionDefaultCasinoCategoriesForTenant(
       for (const g of games) {
         const slugs = getCategorySlugsForGame(g.mainCategory, g.name, g.slug, g.features)
         for (const slug of slugs) {
-          const key = `${main}:${slug}`
+          // A live twin's games join the casino category of their game type (owner 2026-12-28).
+          const key = mergedCategoryKey(main, slug)
           const list = categoryKeyToGameIds.get(key) ?? []
           list.push(g.id)
           categoryKeyToGameIds.set(key, list)
@@ -2076,7 +2086,8 @@ export async function provisionCasinoCategoriesFromProvidersForTenant(
       ? getQtechCategorySlugsForGame(g.mainCategory, g.name, g.slug, g.features)
       : getCategorySlugsForGame(g.mainCategory, g.name, g.slug, g.features)
     for (const slug of slugs) {
-      const key = `${g.mainCategory}:${slug}`
+      // A live twin's games join the casino category of their game type (owner 2026-12-28).
+      const key = mergedCategoryKey(g.mainCategory, slug)
       const list = categoryKeyToGameIds.get(key) ?? []
       list.push(g.id)
       categoryKeyToGameIds.set(key, list)

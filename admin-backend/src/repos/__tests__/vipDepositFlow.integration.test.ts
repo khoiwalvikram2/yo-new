@@ -263,7 +263,8 @@ test('a newly created whitelabel starts with default VIP tiers and empty Lounge 
     const created = await db.select().from(vipTiersTable).where(eq(vipTiersTable.tenant, id)).orderBy(vipTiersTable.level)
     assert.deepEqual(created.map(tier => tier.name), ['Bronze', 'Silver', 'Gold', 'Platinum'])
     const lounges = await db.execute(sql`SELECT main_category, type::text FROM casino_categories WHERE tenant_id=${id} ORDER BY main_category`)
-    assert.deepEqual(lounges.rows.map(row => row.main_category).sort(), ['casino', 'live_casino', 'slots'])
+    // One home lounge per admin tab (owner 2026-12-28): the Live Casino tab also reads main casino.
+    assert.deepEqual(lounges.rows.map(row => row.main_category).sort(), ['live_casino', 'slots'])
     assert.ok(lounges.rows.every(row => row.type === 'lounge'))
     const assignments = await db.execute(sql`SELECT count(*)::int AS count FROM casino_category_games g JOIN casino_categories c ON c.id=g.category_id WHERE c.tenant_id=${id}`)
     assert.equal(assignments.rows[0].count, 0)

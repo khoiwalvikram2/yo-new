@@ -199,7 +199,8 @@ test('Generate categories: QTech off gives exactly the GMAG template; QTech on a
     const keys = new Set(after.map((c: any) => `${c.mainCategory}:${c.slug}`))
     for (const c of repo.GMAG_DEFAULT_CASINO_CATEGORIES) assert.ok(keys.has(`${c.mainCategory}:${c.slug}`), `kept ${c.slug}`)
     for (const s of ['casino:crash-games', 'casino:others', 'live_casino:live-dragon-tiger']) assert.ok(keys.has(s), `added ${s}`)
-    const names = after.map((c: any) => `${c.mainCategory}:${c.name}`)
+    // The admin's Live Casino tab reads main live_casino and casino: one category per game type there (owner 2026-12-28).
+    const names = after.map((c: any) => `${c.mainCategory === 'slots' ? 'slots' : 'live'}:${c.name.toLowerCase()}`)
     assert.equal(new Set(names).size, names.length, 'no tab shows the same category twice')
     const now = await membership()
     for (const g of gmagGames) assert.deepEqual(now.get(g.id), before.get(g.id), `GMAG ${g.name} placed exactly as before`)
@@ -207,8 +208,8 @@ test('Generate categories: QTech off gives exactly the GMAG template; QTech on a
     assert.deepEqual(now.get(await qtByExt('SPB-aviator')), ['casino:crash-games'])
     assert.deepEqual(now.get(await qtByExt('EVO-crazytime')), ['live_casino:live-game-shows'])
     assert.deepEqual(now.get(await qtByExt('JDB-fishing')), ['casino:others'])
-    // Lounges survive the regeneration for QTech too.
-    assert.equal(after.filter((c: any) => c.type === 'lounge').length, 3)
+    // Lounges survive the regeneration for QTech too: one per admin tab.
+    assert.deepEqual(after.filter((c: any) => c.type === 'lounge').map((c: any) => c.mainCategory).sort(), ['live_casino', 'slots'])
     assert.ok((await tx.select().from(t.casinoVendors).where(like(t.casinoVendors.slug, 'qt-%'))).length >= 1)
   })
 })

@@ -15,6 +15,7 @@
  */
 import type { CasinoCategoryDbType } from '@src/domains/casino/categoryType.js'
 import { CASINO_LOUNGE_DEFAULT_CATEGORIES } from '@shared/casino/defaultLounge.js'
+import { mergeLiveTemplate } from '@shared/casino/liveCategoryMerge.js'
 
 type CasinoMainCategory = 'live_casino' | 'casino' | 'slots'
 
@@ -29,7 +30,10 @@ export type CategoryTemplateEntry = {
 const g = (mainCategory: CasinoMainCategory, order: number, name: string, slug: string): CategoryTemplateEntry =>
   ({ mainCategory, name, slug, order, type: 'general' })
 
-export const QTECH_DEFAULT_CASINO_CATEGORIES: CategoryTemplateEntry[] = [
+// Written as GW's live/casino twins, then folded (mergeLiveTemplate, owner 2026-12-28): the Live Casino tab shows one
+// category per game type, so "Live Roulette" joins "Roulette" and the other live categories lose "Live". The mapper
+// below still answers in its own tab's slugs; provisioning reads them through mergedCategoryKey.
+export const QTECH_DEFAULT_CASINO_CATEGORIES: CategoryTemplateEntry[] = mergeLiveTemplate([
   // Live casino: GW's five, then QTech's extra live tables.
   g('live_casino', 1, 'Live Roulette', 'live-roulette'),
   g('live_casino', 2, 'Live Blackjack', 'live-blackjack'),
@@ -59,7 +63,7 @@ export const QTECH_DEFAULT_CASINO_CATEGORIES: CategoryTemplateEntry[] = [
   g('slots', 3, 'Jackpot Slots', 'jackpot-slots'),
   g('slots', 4, 'Megaways Slots', 'megaways-slots'),
   ...CASINO_LOUNGE_DEFAULT_CATEGORIES,
-]
+])
 
 const ANDAR_BAHAR = ['andar bahar', 'andhar bahar', 'andher bahar', 'andarbahar']
 const TEEN_PATTI = ['teen patti', 'teenpatti', '3 patti']

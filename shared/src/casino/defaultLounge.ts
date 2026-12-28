@@ -1,7 +1,11 @@
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres'
 import { casinoCategories } from '../db/schema/casino.js'
 
-export const CASINO_LOUNGE_DEFAULT_CATEGORIES = (['live_casino', 'casino', 'slots'] as const).map(mainCategory => ({
+/**
+ * One home lounge per admin tab (owner 2026-12-28): the Live Casino tab reads main live_casino and casino, so a
+ * lounge on each of them showed as two "Casino lounge" categories there.
+ */
+export const CASINO_LOUNGE_DEFAULT_CATEGORIES = (['live_casino', 'slots'] as const).map(mainCategory => ({
   mainCategory, type: 'lounge' as const, name: 'Casino lounge', slug: 'casino-lounge', order: 90,
 }))
 
