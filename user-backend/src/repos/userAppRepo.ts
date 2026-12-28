@@ -2029,6 +2029,8 @@ export async function getCasinoGamesList(params: {
   liveOnly?: boolean
   /** With liveOnly: the admin's Casino tab too (see lobbyMainCategories). */
   includeCasinoTab?: boolean
+  /** With liveOnly: live tables before table games, each group in the admin's order (user02, owner 2026-12-28). */
+  liveFirst?: boolean
 }): Promise<
   Array<{ id: string; title: string; provider: string; category?: string | null; imageUrl?: string | null; gameId: string }> & { total?: number; page?: number; hasMore?: boolean }
 > {
@@ -2213,11 +2215,14 @@ export async function getCasinoGamesList(params: {
     ? countSelect.innerJoin(typedMembership, eq(typedMembership.gameId, casinoGames.id))
     : matchedCategoryId ? countSelect.innerJoin(casinoCategoryGames, membership) : countSelect
   const where = and(...filters)
+  // A home collection keeps the admin's picked order; a lobby list may put its live tables first.
+  const liveLead = params.liveFirst && lobbyMains && lobbyMains.length > 1 && !typedMembership
+    ? [sql`${casinoGames.mainCategory} = 'live_casino' desc`] : []
   const [totals, rows] = await Promise.all([
     countQuery.where(where),
     listQuery.where(where).orderBy(...(typedMembership
       ? [asc(typedMembership.position), asc(casinoGames.id)]
-      : matchedCategoryId ? [asc(casinoCategoryGames.order), asc(casinoGames.id)] : [asc(casinoGames.id)])).limit(limit).offset(offset),
+      : matchedCategoryId ? [...liveLead, asc(casinoCategoryGames.order), asc(casinoGames.id)] : [...liveLead, asc(casinoGames.id)])).limit(limit).offset(offset),
   ])
   const total = Number(totals[0]?.count ?? 0)
 

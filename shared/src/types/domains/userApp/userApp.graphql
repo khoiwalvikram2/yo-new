@@ -203,6 +203,8 @@ input CasinoGamesInput {
   liveOnly: Boolean
   # With liveOnly: the admin's Casino tab (table, crash, instant-win, lottery, virtual games) too, live tab first.
   includeCasinoTab: Boolean
+  # With liveOnly: in each category (and All) live tables first, then table games, each in the admin's order (user02).
+  liveFirst: Boolean
   cursor: String
 }
 

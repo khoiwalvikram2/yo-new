@@ -49,7 +49,7 @@ async function seed(tx: Transaction) {
   }
   const category = async (mainCategory: Main, name: string, order: number, type: 'general' | 'lounge' | 'crash' = 'general') =>
     (await tx.insert(schema.casinoCategories).values({ tenantId: tenant, mainCategory, type, name, slug: randomUUID(), order }).returning())[0]!
-  const assign = async (categoryId: number, gameId: number) => { await tx.insert(schema.casinoCategoryGames).values({ categoryId, gameId, order: 0 }) }
+  const assign = async (categoryId: number, gameId: number, order = 0) => { await tx.insert(schema.casinoCategoryGames).values({ categoryId, gameId, order }) }
   return { tenant, game, category, assign }
 }
 
@@ -124,4 +124,26 @@ test('a Crash Zone category stays off every lobby; the home page reads it by typ
   assert.deepEqual(titles(await repo.getCasinoGamesList({ tenant: f.tenant, liveOnly: true, includeCasinoTab: true })), [])
   assert.deepEqual(titles(await repo.getCasinoGamesList({ tenant: f.tenant, categoryType: 'CRASH' })), ['Test rocket'])
   assert.deepEqual(titles(await repo.getCasinoGamesList({ tenant: f.tenant, category: 'crash-games' })), [], 'no such category and no such main category')
+}))
+
+// Owner 2026-12-28 (user02): "har category me live casino wale game pehle, uske baad table game". Only user02 asks
+// with liveFirst; every other caller keeps the admin's order alone.
+test('liveFirst: live tables lead in a category and in All, each group in the admin order, across pages', { skip: !testDatabaseUrl }, async () => scenario(async f => {
+  const poker = await f.category('casino', 'Poker', 1)
+  const tableOne = await f.game('casino', 'Table one'), tableTwo = await f.game('casino', 'Table two')
+  const liveOne = await f.game('live_casino', 'Live one'), liveTwo = await f.game('live_casino', 'Live two')
+  await f.assign(poker.id, tableOne.id, 0)
+  await f.assign(poker.id, liveTwo.id, 1)
+  await f.assign(poker.id, tableTwo.id, 2)
+  await f.assign(poker.id, liveOne.id, 3)
+  const read = (args: Partial<Parameters<typeof repo.getCasinoGamesList>[0]>) => repo.getCasinoGamesList({ tenant: f.tenant, liveOnly: true, includeCasinoTab: true, ...args })
+  const inOrder = (rows: Array<{ title: string }>) => rows.map(row => row.title)
+
+  assert.deepEqual(inOrder(await read({ category: 'Poker' })), ['Table one', 'Live two', 'Table two', 'Live one'], 'no flag: the admin order')
+  assert.deepEqual(inOrder(await read({ category: 'Poker', liveFirst: true })), ['Live two', 'Live one', 'Table one', 'Table two'])
+  const first = await read({ category: 'Poker', liveFirst: true, limit: 3 }), second = await read({ category: 'Poker', liveFirst: true, limit: 3, page: 2 })
+  assert.deepEqual([...inOrder(first), ...inOrder(second)], ['Live two', 'Live one', 'Table one', 'Table two'], 'pages follow the same order')
+  assert.equal(first.total, 4)
+  assert.deepEqual(inOrder(await read({})), ['Table one', 'Table two', 'Live one', 'Live two'], 'All, no flag: by game id')
+  assert.deepEqual(inOrder(await read({ liveFirst: true })), ['Live one', 'Live two', 'Table one', 'Table two'], 'All: live tables lead too')
 }))

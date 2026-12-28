@@ -246,7 +246,7 @@ export const userAppQueryResolvers = {
       })),
     }
   },
-  casinoGames: async (_: unknown, args: { input?: { search?: string; provider?: string; providers?: string[]; category?: string; categoryType?: string; limit?: number; page?: number; slots?: boolean; liveOnly?: boolean; includeCasinoTab?: boolean; cursor?: string } }, ctx: ResolverContext) => {
+  casinoGames: async (_: unknown, args: { input?: { search?: string; provider?: string; providers?: string[]; category?: string; categoryType?: string; limit?: number; page?: number; slots?: boolean; liveOnly?: boolean; includeCasinoTab?: boolean; liveFirst?: boolean; cursor?: string } }, ctx: ResolverContext) => {
     const flags = await getWhitelabelFeatureFlags(ctx.auth.requestTenant, ctx.auth.userId || undefined)
     if (!flags.casinoEnabled) {
       return { meta: { code: 200, message: 'ok', total: 0, page: 1, hasMore: false }, data: [] }
@@ -263,6 +263,7 @@ export const userAppQueryResolvers = {
       slots: args.input?.slots,
       liveOnly: args.input?.liveOnly,
       includeCasinoTab: args.input?.includeCasinoTab,
+      liveFirst: args.input?.liveFirst,
     })
     const total = data.total ?? (data[0] as any)?.total ?? data.length
     const page = data.page ?? (data[0] as any)?.page ?? 1

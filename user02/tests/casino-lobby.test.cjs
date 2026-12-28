@@ -121,7 +121,8 @@ test('model: Casino asks with the Casino tab, Slots with slots, never sort', () 
     m.providersArgs('slots'),
     m.providersArgs('live'),
   ];
-  assert.deepEqual(plain(results[0]), { liveOnly: true, includeCasinoTab: true, category: 'Roulette', page: 2, limit: 24, providers: ['Evolution'] });
+  // liveFirst (owner 2026-12-28): in every Casino category the live tables come first, then the table games.
+  assert.deepEqual(plain(results[0]), { liveOnly: true, includeCasinoTab: true, liveFirst: true, category: 'Roulette', page: 2, limit: 24, providers: ['Evolution'] });
   assert.deepEqual(plain(results[1]), { slots: true, page: 1, limit: 24 });
   assert.deepEqual(plain(results[2]), { slotsOnly: true });
   assert.deepEqual(plain(results[3]), { liveOnly: true, includeCasinoTab: true });
@@ -283,7 +284,7 @@ test('catalogue: Load more asks page 2, appends, stops when nothing is left, and
   h.render();
   const pageTwo = calls.filter(args => args.page === 2);
   assert.equal(pageTwo.length, 1, 'one page-2 request');
-  assert.deepEqual(pageTwo[0], { liveOnly: true, includeCasinoTab: true, category: 'Live Roulette', page: 2, limit: 24 });
+  assert.deepEqual(pageTwo[0], { liveOnly: true, includeCasinoTab: true, liveFirst: true, category: 'Live Roulette', page: 2, limit: 24 });
   const after = h.result().shelves['live-roulette'];
   assert.equal(after.items.length, 30);
   assert.equal(after.items[24].title, 'R 25');

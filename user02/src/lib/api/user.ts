@@ -591,6 +591,8 @@ export async function getCasinoGames(params?: {
   liveOnly?: boolean
   /** With liveOnly: the admin's Casino tab (table, crash, instant-win games) too. Needs the matching user-backend. */
   includeCasinoTab?: boolean
+  /** With liveOnly: live tables before table games in each category. Needs the matching user-backend. */
+  liveFirst?: boolean
   cursor?: string
 }) {
   return mapResponse<any[]>(

@@ -52,10 +52,13 @@ export function providersArgs(kind: LobbyKind): { liveOnly: true; includeCasinoT
   return categoriesArgs(kind)
 }
 
-/** One page of games: All when `category` is null. No sort: the resolver drops it, so games keep the admin's order. */
+/**
+ * One page of games: All when `category` is null. No sort: the resolver drops it, so games keep the admin's order.
+ * Casino asks liveFirst (owner 2026-12-28): in every category the live tables come first, then the table games.
+ */
 export function gamesArgs(kind: LobbyKind, category: string | null, page: number, providers: string[]): Record<string, unknown> {
   return {
-    ...(kind === 'live' ? { liveOnly: true, includeCasinoTab: true } : { slots: true }),
+    ...(kind === 'live' ? { liveOnly: true, includeCasinoTab: true, liveFirst: true } : { slots: true }),
     ...(category != null ? { category } : {}),
     page,
     limit: PAGE_SIZE,
