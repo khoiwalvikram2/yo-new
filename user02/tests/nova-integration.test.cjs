@@ -2497,10 +2497,32 @@ test('phone header, signed out: the logo, Login and Register share one band (own
     } finally { header.close(); }
   }
   const trader = fs.readFileSync(path.join(root, 'src/styles/trader.css'), 'utf8');
-  assert.match(trader, /html \.nova-shell-matchbook:has\(> \.nova-topbar\.is-guest\) \{ --header-height: 52px; \}/);
-  assert.match(trader, /html \.nova-shell-matchbook:has\(> \.nova-topbar\.is-guest \.nova-news-ticker\) \{ --header-height: 82px; \}/);
-  assert.match(trader, /grid-template-rows: 52px;\s*grid-template-areas: "menu logo search theme profile";\s*height: 52px;/);
+  assert.match(trader, /html \.nova-shell-matchbook:has\(> \.nova-topbar\.is-guest\) \{ --header-height: 60px; \}/);
+  assert.match(trader, /html \.nova-shell-matchbook:has\(> \.nova-topbar\.is-guest \.nova-news-ticker\) \{ --header-height: 90px; \}/);
+  assert.match(trader, /grid-template-rows: 60px;\s*grid-template-areas: "menu logo search theme profile";\s*height: 60px;/);
   assert.match(trader, /\.nova-topbar\.is-guest \.nova-auth-actions \{ display: flex; grid-area: profile;/);
+});
+
+// Owner 2026-12-28 ("header ki height ko thoda bda do taki logo thoda or bda show ho mobile and desktop dono me"):
+// desktop 60px to 72px with the logo up to 52px tall and as wide as the column over the rail (it was held to
+// 112 x 40); phones 52px to 60px for the top band, the logo up to 38px tall (guests had 28px, players 32px).
+test('the header is taller and its logo bigger, on desktop and on phones (owner 2026-12-28)', () => {
+  const trader = fs.readFileSync(path.join(root, 'src/styles/trader.css'), 'utf8');
+  // desktop
+  assert.match(trader, /@media \(min-width: 801px\) \{\s*(?:\/\*[\s\S]*?\*\/\s*)?html \.nova-shell-matchbook \{ --header-height: 72px; \}\s*html \.nova-shell-matchbook:has\(> \.nova-topbar \.nova-news-ticker\) \{ --header-height: 104px; \}/);
+  assert.match(trader, /html \.nova-shell-matchbook \.nova-topbar-row \{ gap: 22px; height: 72px;/);
+  assert.match(trader, /html \.nova-shell-matchbook \.nova-topbar-row > \.nova-a-nav \{[^}]*height: 72px;/);
+  assert.match(trader, /html \.nova-shell-matchbook \.nova-header-left \.nova-header-logo \{[^}]*width: auto;[^}]*max-width: 100%;[^}]*height: 52px;[^}]*max-height: 52px;/);
+  assert.match(trader, /html \.nova-shell-matchbook \.nova-header-left \.nova-header-logo \.nova-logo-image \{[^}]*height: 100%;[^}]*max-width: 100%;[^}]*max-height: 52px;/);
+  // phones, signed in: a 60px top band over the 46px wallet band
+  assert.match(trader, /html \.nova-shell-matchbook \{ --header-height: 106px; \}/);
+  assert.match(trader, /html \.nova-shell-matchbook:has\(> \.nova-topbar \.nova-news-ticker\) \{ --header-height: 136px; \}/);
+  assert.match(trader, /html \.nova-shell-matchbook \.nova-topbar \.nova-topbar-row,\s*html \.nova-shell-matchbook \.nova-topbar \.nova-topbar-inner:has\(\.nova-news-ticker\) > \.nova-topbar-row \{ grid-template-rows: 60px 46px; height: 106px; \}/);
+  assert.match(trader, /html \.nova-shell-matchbook \.nova-topbar \.nova-header-logo \{ max-width: 160px; max-height: 38px; \}/);
+  assert.match(trader, /html \.nova-shell-matchbook \.nova-topbar \.nova-header-logo :is\(img, \.nova-logo-image\) \{ max-height: 38px; \}/);
+  // phones, signed out
+  assert.match(trader, /\.nova-topbar\.is-guest \.nova-header-logo \{ max-width: 150px; \}/);
+  assert.match(trader, /\.nova-topbar\.is-guest \.nova-header-logo :is\(img, \.nova-logo-image\) \{ max-width: 100%; max-height: 38px; \}/);
 });
 
 // Owner 2026-12-16: phones show Withdraw beside Deposit in the header's lower band. The two links share one group
