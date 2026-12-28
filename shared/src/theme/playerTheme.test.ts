@@ -13,8 +13,8 @@ const preset = (id: string) => {
   return found.colors
 }
 
-test('there are six presets; every one is valid and readable in both modes', () => {
-  assert.deepEqual(PLAYER_THEME_PRESETS.map((item) => item.id), ['matchbook', 'royal-blue', 'emerald', 'royal-purple', 'teal', 'saffron'])
+test('there are seven presets; every one is valid and readable in both modes', () => {
+  assert.deepEqual(PLAYER_THEME_PRESETS.map((item) => item.id), ['matchbook', 'royal-blue', 'emerald', 'royal-purple', 'teal', 'saffron', 'royal-gold'])
   for (const { id, colors } of PLAYER_THEME_PRESETS) {
     assert.deepEqual(playerThemeErrors(colors), {}, id)
     assert.ok(playerThemeColorsSchema.safeParse(colors).success, id)
@@ -25,7 +25,7 @@ test('there are six presets; every one is valid and readable in both modes', () 
         assert.ok(on(token, '--mb-panel') >= 4.5, `${id} ${mode} ${token}`)
       }
       for (const token of ['--mb-chrome-red', '--mb-chrome-link']) assert.ok(on(token, '--mb-chrome') >= 4.5, `${id} ${mode} ${token}`)
-      assert.ok(contrast('#FFFFFF', t['--mb-red'] ?? '') >= 4.5, `${id} ${mode} button text`)
+      assert.ok(contrast(t['--mb-on-red'] ?? '', t['--mb-red'] ?? '') >= 4.5, `${id} ${mode} button text`)
     }
   }
 })
@@ -132,6 +132,30 @@ test('each input overrides exactly the tokens that depend on it', () => {
   }
 })
 
+// Owner 2026-12-28 ("yha ek royal gold ka bhi Preset option hona chahiye jo ki proper working hone chahiye", then, with
+// the GRANDWINN logo: "royal gold me es type ka color hone chahiye jaise winn ka color hai"): the bright gold of the logo's
+// WINN (about #FDA502). White cannot read on it, so buttons take dark ink, as any bright action does.
+test('Royal Gold: the logo gold, dark ink on its buttons, a gold accent on the chrome, readable gold text', () => {
+  const gold = PLAYER_THEME_PRESETS.find((item) => item.id === 'royal-gold')
+  assert.ok(gold, 'the preset exists')
+  assert.equal(gold.name, 'Royal Gold')
+  assert.equal(matchingPresetId(gold.colors), 'royal-gold', 'saved colours come back as Royal Gold')
+  assert.deepEqual(playerThemeErrors(gold.colors), {})
+  const [r, g, b] = [1, 3, 5].map((at) => parseInt(gold.colors.action.slice(at, at + 2), 16))
+  assert.ok(r >= 0xF0 && g >= 0x98 && g <= 0xB0 && b <= 0x20, `the action is the logo's WINN gold: ${gold.colors.action}`)
+  for (const mode of THEME_MODES) {
+    const t: Record<string, string> = playerThemeTokens(gold.colors, mode)
+    assert.equal(t['--mb-on-red'], ACTION_TEXT_DARK, `${mode} dark ink on the gold buttons`)
+    for (const token of ON_ACTION_BRAND_TOKENS) assert.ok(contrast(ACTION_TEXT_DARK, t[token] ?? '') >= 4.5, `${mode} ink on ${token}`)
+    assert.ok(contrast(t['--mb-chrome-red'] ?? '', t['--mb-chrome'] ?? '') >= 4.5, `${mode} gold accent on the chrome`)
+    assert.ok(contrast(t['--mb-red-text'] ?? '', gold.colors[mode].panel) >= 4.5, `${mode} gold text on the panel`)
+  }
+  const css = playerThemeCss(gold.colors)
+  assert.match(css, new RegExp(`--mb-red:${gold.colors.action};`))
+  assert.match(css, /--mb-on-red:#141518/)
+  assert.match(css, /\nhtml\.dark:root\{[^}]*--mb-page:/)
+})
+
 test('a new dark panel re-emits muted and faint even when the derived value equals the Matchbook one', () => {
   const overrides = playerThemeOverrides({ ...MATCHBOOK_COLORS, dark: { ...MATCHBOOK_COLORS.dark, panel: '#35383C', text: '#BDBFC3' } })
   assert.ok('--mb-faint' in overrides.dark)
@@ -148,7 +172,8 @@ test('presets are readable on the weakest surface and chrome ramps keep their te
       for (const token of ['--mb-red-text', '--mb-link', '--mb-focus', '--mb-muted', '--mb-faint']) {
         for (const surface of surfaces) assert.ok(contrast(g(token), surface) >= 4.5, `${id} ${mode} ${token} on ${surface}`)
       }
-      for (const token of ['--mb-red', '--mb-brand-bright', '--mb-chrome-3']) assert.ok(contrast('#FFFFFF', g(token)) >= 4.5, `${id} ${mode} white on ${token}`)
+      for (const token of ['--mb-red', '--mb-brand-bright']) assert.ok(contrast(g('--mb-on-red'), g(token)) >= 4.5, `${id} ${mode} button text on ${token}`)
+      assert.ok(contrast('#FFFFFF', g('--mb-chrome-3')) >= 4.5, `${id} ${mode} white on --mb-chrome-3`)
       assert.ok(contrast('#B9BCC3', g('--mb-chrome-2')) >= 4.5, `${id} ${mode} chrome-2`)
       for (const token of ['--mb-chrome-red', '--mb-chrome-link']) {
         assert.ok(contrast(g(token), g('--mb-chrome')) >= 4.5, `${id} ${mode} ${token}`)
@@ -158,13 +183,16 @@ test('presets are readable on the weakest surface and chrome ramps keep their te
   }
 })
 
-test('white stays readable on every white-text brand token, and chrome steps stay dark enough, for all presets', () => {
+test('the button text stays readable on every brand token under it, and chrome steps stay dark enough, for all presets', () => {
   for (const { id, colors } of PLAYER_THEME_PRESETS) {
     for (const mode of THEME_MODES) {
       const t: Record<string, string> = playerThemeTokens(colors, mode)
-      for (const token of ON_ACTION_BRAND_TOKENS) assert.ok(contrast('#FFFFFF', t[token] ?? '') >= 4.5, `${id} ${mode} white on ${token}`)
+      for (const token of ON_ACTION_BRAND_TOKENS) assert.ok(contrast(t['--mb-on-red'] ?? '', t[token] ?? '') >= 4.5, `${id} ${mode} button text on ${token}`)
       assert.ok(contrast(t['--mb-nav-active'] ?? '', t['--mb-chrome'] ?? '') >= 4.5, `${id} nav-active on chrome`)
-      assert.ok(contrast(t['--mb-red'] ?? '', t['--mb-brand-wash'] ?? '') >= 4.5, `${id} ${mode} action on the wash`)
+      // A bright action (dark button text, as Royal Gold) cannot read on its own pale wash; there the darkened
+      // --mb-red-text carries the colour, as for any bright custom action (see the bright action test below).
+      if (t['--mb-on-red'] === '#FFFFFF') assert.ok(contrast(t['--mb-red'] ?? '', t['--mb-brand-wash'] ?? '') >= 4.5, `${id} ${mode} action on the wash`)
+      else if (mode === 'light') assert.ok(contrast(t['--mb-red-text'] ?? '', t['--mb-brand-wash'] ?? '') >= 4.5, `${id} light action text on the wash`)
       // The charcoal steps carry the light greys of the menu and footer, so none may be lighter than the chrome-3 step.
       for (const token of ['--mb-chrome-field', '--mb-chrome-field-hover', '--mb-chrome-band', '--mb-chrome-rule', '--mb-chrome-tile']) {
         assert.ok(contrast('#B9BCC3', t[token] ?? '') >= 4.5, `${id} ${mode} grey text on ${token}`)
@@ -259,10 +287,11 @@ test('bright action colours get dark button text and every brand shade under it 
   }
 })
 
-test('every preset keeps white button text and emits nothing for Matchbook', () => {
+test('the dark presets keep white button text, bright Royal Gold takes dark ink, and Matchbook emits nothing', () => {
   for (const { id, colors } of PLAYER_THEME_PRESETS) {
     assert.deepEqual(playerThemeErrors(colors), {}, id)
-    for (const mode of THEME_MODES) assert.equal(playerThemeTokens(colors, mode)['--mb-on-red'], '#FFFFFF', `${id} ${mode}`)
+    const expected = id === 'royal-gold' ? ACTION_TEXT_DARK : '#FFFFFF'
+    for (const mode of THEME_MODES) assert.equal(playerThemeTokens(colors, mode)['--mb-on-red'], expected, `${id} ${mode}`)
   }
   assert.equal(playerThemeCss(MATCHBOOK_COLORS), '')
 })

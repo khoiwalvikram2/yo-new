@@ -124,10 +124,39 @@ html body .nova-ex-home > .nova-ex-main > :is(.lg, .cz, .nova-ex-strip, .pv, .no
   html body .nova-ex-home > .nova-ex-main > :is(.lg, .cz, .nova-ex-strip, .pv, .nova-ex-matka) > .nova-ex-nameplate { padding-inline: 0; }
   html body .nova-ex-home > .nova-ex-main > :is(.lg, .nova-ex-strip, .pv) > :is(.lg-grid, .nova-ex-strip-track, .pv-grid) { padding-inline: 0; }
 }
+/* With the rows' panel gone (above), the Crash Zone loses its night sky on the home, and on the light page its white
+   heading could not be read (owner 2026-12-28, "light theme me jo mark kiya o text show nhi ho rha"). There its heading,
+   buttons and See-all tile take the page's ink, and its stars go; the round and the game tiles keep their own dark. The
+   dark page is black, so the dark theme keeps the zone as it was. */
+html:not(.dark) body .nova-ex-home > .nova-ex-main > .cz { color: var(--mb-ink); }
+html:not(.dark) body .nova-ex-home > .nova-ex-main > .cz .cz-stars { display: none; }
+html:not(.dark) body .nova-ex-home > .nova-ex-main > .cz .cz-pill { color: #92400E; /* theme: fixed — the zone's amber, dark enough for the light page */ }
+html:not(.dark) body .nova-ex-home > .nova-ex-main > .cz .cz-title { color: var(--mb-ink); }
+html:not(.dark) body .nova-ex-home > .nova-ex-main > .cz .cz-tagline,
+html:not(.dark) body .nova-ex-home > .nova-ex-main > .cz .cz-count,
+html:not(.dark) body .nova-ex-home > .nova-ex-main > .cz .cz-see-all-more,
+html:not(.dark) body .nova-ex-home > .nova-ex-main > .cz .cz-see-all-hint { color: var(--mb-muted); }
+html:not(.dark) body .nova-ex-home > .nova-ex-main > .cz .cz-see-all,
+html:not(.dark) body .nova-ex-home > .nova-ex-main > .cz .cz-arrows button,
+html:not(.dark) body .nova-ex-home > .nova-ex-main > .cz .cz-more,
+html:not(.dark) body .nova-ex-home > .nova-ex-main > .cz .cz-feedback button {
+  background: var(--mb-panel);
+  box-shadow: inset 0 0 0 1px var(--mb-line);
+  color: var(--mb-ink);
+}
+html:not(.dark) body .nova-ex-home > .nova-ex-main > .cz .cz-see-all:hover,
+html:not(.dark) body .nova-ex-home > .nova-ex-main > .cz .cz-arrows button:not(:disabled):hover,
+html:not(.dark) body .nova-ex-home > .nova-ex-main > .cz .cz-more:hover,
+html:not(.dark) body .nova-ex-home > .nova-ex-main > .cz .cz-feedback button:hover { background: var(--mb-hover); }
+html:not(.dark) body .nova-ex-home > .nova-ex-main > .cz .cz-see-all-tile {
+  border-color: color-mix(in srgb, var(--mb-ink) 22%, transparent);
+  background: var(--mb-panel);
+  color: var(--mb-ink);
+}
+html:not(.dark) body .nova-ex-home > .nova-ex-main > .cz .cz-see-all-tile:hover { border-color: color-mix(in srgb, var(--mb-red) 70%, transparent); background: var(--mb-hover); }
+html:not(.dark) body .nova-ex-home > .nova-ex-main > .cz .cz-feedback p { color: var(--mb-error); }
 html body .nova-ex-grid.nova-ex-home { row-gap: 24px; }
 html body .nova-ex-home > .nova-ex-main { gap: 24px; }
-/* The promotions and the Popular links still meet without a seam (nova-exchange-home.css used -10px for its 10px gap). */
-html body .nova-ex-home > .nova-ex-main > .nova-ex-hero + .nova-ex-sport-tabs-wrap { margin-top: -24px; }
 /* Row headings on the home are plain page headings (22px bold, pink "See all"), not desk bars (canvas D). */
 html body .nova-ex-home .nova-ex-nameplate,
 html.dark body .nova-ex-home .nova-ex-nameplate {

@@ -6,7 +6,6 @@ import { useAppSettings } from '../../lib/app-settings'
 import Banners from '../Banners'
 import { NovaMatchDesk } from './NovaWorkspace'
 import NovaExchangeHome from './exchange-home/NovaExchangeHome'
-import PopularNavigation from './exchange-home/PopularNavigation'
 import MatkaStrip from './exchange-home/MatkaStrip'
 
 export default function NovaHome() {
@@ -20,7 +19,6 @@ export default function NovaHome() {
   if (!features.sportsEnabled && !features.casinoEnabled) {
     return <div className="nova-home nova-center-home nova-center-account">
       {advertisements.some(ad => ad.image) && <section className="nova-promotions nova-home-banners" aria-label={t('nova.platformPromotions')}><Banners /></section>}
-      <PopularNavigation />
       <header className="nova-page-heading nova-page-heading-simple" data-page-header="title-only">
         <h1>{t('nova.findFavourite')}</h1>
       </header>

@@ -656,7 +656,9 @@ test('shelves: a section a category with See All and arrows, two lines from six 
   assert.equal((h.render().match(/class="nova-lobby-shelf is-skeleton"/g) || []).length, 1, 'one skeleton row under the rows that are in');
 });
 
-test('css: All tab sections, two lines that scroll sideways at the grid columns, swipe and 3.3 tiles on phones', () => {
+// Owner 2026-12-28 ("ek line me mobile me 2 game hi show hone chahiye"): phones show two whole tiles per line, in the
+// All sections and in the tab grid.
+test('css: All tab sections, two lines that scroll sideways at the grid columns, swipe and two tiles a line on phones', () => {
   const css = fs.readFileSync(file('src/components/casino/casino-lobby.css'), 'utf8');
   const section = css.slice(css.indexOf('/* D · Tabs + Grid (owner 2026-12-28) */'));
   assert.match(section, /\.nova-lobby-shelves \{[^}]*display: flex;[^}]*flex-direction: column;[^}]*gap: 36px;/);
@@ -668,7 +670,8 @@ test('css: All tab sections, two lines that scroll sideways at the grid columns,
   assert.match(section, /@container lobby \(max-width: 1035px\) \{ \.nova-ex-grid\.nova-lobby \.nova-lobby-row \{ grid-auto-columns: calc\(\(100% - 3 \* 14px\) \/ 4\); \} \}/);
   assert.match(section, /@container lobby \(max-width: 825px\) \{ \.nova-ex-grid\.nova-lobby \.nova-lobby-row \{ grid-auto-columns: calc\(\(100% - 2 \* 14px\) \/ 3\); \} \}/);
   const phones = section.slice(section.indexOf('@media (max-width: 800px)', section.indexOf('@container lobby (max-width: 825px)')));
-  assert.match(phones, /\.nova-ex-grid\.nova-lobby \.nova-lobby-row \{ grid-auto-columns: calc\(\(100% - 3 \* 10px\) \/ 3\.3\); gap: 24px 10px; \}/);
+  assert.match(phones, /\.nova-ex-grid\.nova-lobby \.nova-lobby-row \{ grid-auto-columns: calc\(\(100% - 10px\) \/ 2\); gap: 24px 10px; \}/, 'two tiles a line in the sections');
+  assert.match(phones, /\.nova-ex-grid\.nova-lobby \.nova-lobby-grid\.is-d \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); gap: 24px 10px; \}/, 'two tiles a line in the tab grid');
   assert.match(phones, /\.nova-lobby-arrows \{ display: none; \}/);
   assert.ok(phones.length < section.length, 'the phone row comes after the container steps');
   assert.doesNotMatch(section, /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i, 'tokens only');
@@ -699,7 +702,7 @@ test('css: phones drop the title row; the search sits in the provider line after
   assert.doesNotMatch(css, /nova-lobby-search-toggle|\.is-open/);
 });
 
-test('css: sticky line tabs, pink current line, six-column grid at 1440, three columns on phones, pills on one scrolling line', () => {
+test('css: sticky line tabs, pink current line, six-column grid at 1440, two columns on phones, pills on one scrolling line', () => {
   const css = fs.readFileSync(file('src/components/casino/casino-lobby.css'), 'utf8');
   const start = css.indexOf('/* D · Tabs + Grid (owner 2026-12-28) */');
   assert.ok(start >= 0, 'the D section exists');
@@ -714,7 +717,7 @@ test('css: sticky line tabs, pink current line, six-column grid at 1440, three c
   assert.match(section, /\.nova-lobby-more \{[^}]*height: 44px;[^}]*--ui-radius: 999px;[^}]*color: var\(--cin-on-page-cta\);[^}]*background: var\(--cin-page-cta\);/);
   assert.match(section, /\.nova-lobby-filter-btn \{[^}]*display: none;/);
   const phones = section.slice(section.indexOf('@media (max-width: 800px)'));
-  assert.match(phones, /\.nova-ex-grid\.nova-lobby \.nova-lobby-grid\.is-d \{ grid-template-columns: repeat\(3, minmax\(0, 1fr\)\); gap: 24px 10px; \}/);
+  assert.match(phones, /\.nova-ex-grid\.nova-lobby \.nova-lobby-grid\.is-d \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); gap: 24px 10px; \}/);
   assert.match(phones, /\.nova-lobby-pills \{ display: none; \}/);
   assert.match(phones, /\.nova-lobby-filter-btn \{ display: inline-flex; \}/);
   assert.match(phones, /\.nova-lobby-line-tabs button \{[^}]*font-size: 14px;/);

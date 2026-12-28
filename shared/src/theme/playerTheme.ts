@@ -49,6 +49,12 @@ export const PLAYER_THEME_PRESETS: readonly PlayerThemePreset[] = [
     action: '#B45309', link: '#1B6FAE', chrome: '#2E2A26',
     light: { page: '#EFEDEA', panel: '#FFFFFF', text: '#36322E', line: '#E0DBD4' },
     dark: { page: '#171512', panel: '#221F1B', text: '#DEDAD4', line: '#3A352F' } } },
+  // Owner 2026-12-28: a royal gold preset, the bright gold of the GRANDWINN logo's WINN. White cannot read on it, so its
+  // buttons take dark ink (onActionColor), as any bright action does; --mb-red-text darkens it for text on light panels.
+  { id: 'royal-gold', name: 'Royal Gold', colors: {
+    action: '#FDA502', link: '#8A6A12', chrome: '#1E1A13',
+    light: { page: '#F4F1EA', panel: '#FFFFFF', text: '#2C2720', line: '#E3DCCD' },
+    dark: { page: '#13110D', panel: '#1D1A14', text: '#E4DDCF', line: '#383227' } } },
 ]
 
 const hexColor = z.string().transform((value, context) => {

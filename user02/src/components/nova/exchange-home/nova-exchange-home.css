@@ -38,15 +38,6 @@
 /* ------------------------------------------------------------ sport tabs */
 .nova-ex-sport-tabs { display: flex; overflow-x: auto; background: var(--mb-panel); scrollbar-width: none; }
 .nova-ex-sport-tabs-wrap { position: relative; min-width: 0; }
-.nova-ex-popular-nav { --ex-red: var(--mb-red); --ex-line: var(--mb-line); --ex-text: var(--mb-text); }
-.nova-ex-popular-nav .nova-ex-sport-tabs { scroll-padding-inline: 36px; }
-.nova-ex-popular-nav .nova-ex-sport-tabs a { scroll-margin-inline: 36px; }
-/* With promotions present, filters continue the hero's page-colour fade on the same canvas.
-   Removing only this seam leaves spacing between the other homepage sections unchanged. */
-.nova-ex-main > .nova-ex-hero + .nova-ex-sport-tabs-wrap { margin-top: -10px; background: var(--mb-page); }
-.nova-ex-main > .nova-ex-hero + .nova-ex-sport-tabs-wrap .nova-ex-sport-tabs,
-.nova-ex-main > .nova-ex-hero + .nova-ex-sport-tabs-wrap .nova-ex-sport-tabs :is(button, a):not(.active) { background: transparent; }
-.nova-ex-main > .nova-ex-hero + .nova-ex-sport-tabs-wrap .nova-ex-sport-tabs :is(button, a):not(.active):hover { background: var(--mb-panel); }
 /* Mouse users get arrows; keyboard users reach every tab with Tab, touch users swipe. */
 .nova-ex-tabs-arrow {
   position: absolute;
@@ -238,7 +229,7 @@
 .nova-ex-card-time { display: inline-flex; align-items: center; gap: 5px; margin-top: 3px; color: var(--mb-muted); font-size: 13px; }
 .nova-ex-card-time svg { width: 13px; height: 13px; color: #1DB954; }
 /* Same live treatment as the sports list tile (beacon + trace), pill-sized; shared rules sit with .nova-sx-row-when.is-live. */
-.nova-ex-card-time .is-live { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px 2px 7px; border-radius: var(--ui-radius); color: #FFFFFF; background: linear-gradient(160deg, var(--ex-live-lift) 0%, var(--ex-live) 50%, var(--ex-live-deep) 100%); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.nova-ex-card-time .is-live { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px 2px 7px; border-radius: var(--ui-radius); color: var(--mb-on-live); background: linear-gradient(160deg, var(--ex-live-lift) 0%, var(--ex-live) 50%, var(--ex-live-deep) 100%); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .nova-ex-card-time .is-live .nova-ex-live-pulse { width: 30px; height: 10px; }
 
 .nova-ex-card-odds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
@@ -764,7 +755,7 @@
   align-content: center;
   gap: 6px;
   min-height: 48px;
-  color: #FFFFFF;
+  color: var(--mb-on-live);
   background: linear-gradient(160deg, var(--ex-live-lift) 0%, var(--ex-live) 50%, var(--ex-live-deep) 100%);
   animation: nova-ex-breathe 2.4s ease-in-out infinite;
 }
@@ -894,8 +885,8 @@
 .nova-sx-event-copy strong { overflow: hidden; font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .nova-sx-event-copy small { overflow: hidden; color: var(--ex-muted); font-size: 12px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
 .nova-sx-when { flex: 0 0 auto; color: var(--ex-muted); font-size: 12px; font-weight: 400; white-space: nowrap; }
-.nova-sx-live { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 4px; padding: 1px 6px; border-radius: var(--ui-radius); color: #FFFFFF; background: var(--ex-live); font-size: 10px; font-weight: 700; text-transform: uppercase; }
-.nova-sx-live i { width: 5px; height: 5px; border-radius: 50%; background: #FFFFFF; animation: nova-ex-pulse 1.4s ease-in-out infinite; }
+.nova-sx-live { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 4px; padding: 1px 6px; border-radius: var(--ui-radius); color: var(--mb-on-live); background: var(--ex-live); font-size: 10px; font-weight: 700; text-transform: uppercase; }
+.nova-sx-live i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; animation: nova-ex-pulse 1.4s ease-in-out infinite; }
 .nova-sx-remove { display: grid; flex: 0 0 auto; width: 30px; height: 30px; margin-right: 8px; place-items: center; padding: 0; border: 0; border-radius: var(--ui-radius); color: var(--ex-muted); background: transparent; cursor: pointer; }
 .nova-sx-remove:hover { color: var(--mb-red-text); background: var(--mb-soft); }
 .nova-sx-remove svg { width: 15px; height: 15px; }
@@ -1149,12 +1140,6 @@ html.dark .nova-ex-sport-tabs :is(button, a).active img { filter: none; }
 .nova-ex-sport-tabs :is(button, a).active small { color: inherit; background: color-mix(in srgb, var(--mb-panel) 18%, transparent); }
 .nova-ex-tabs-arrow { width: 36px; border-color: var(--mb-line); color: var(--mb-ink); background: var(--mb-panel); }
 .nova-ex-tabs-arrow:hover { background: var(--mb-hover); }
-.nova-ex-main > .nova-ex-hero + .nova-ex-sport-tabs-wrap { margin-top: 0; background: transparent; }
-.nova-ex-main > .nova-ex-hero + .nova-ex-sport-tabs-wrap .nova-ex-sport-tabs :is(button, a):not(.active) { background: var(--mb-panel); }
-/* Desktop: the header's nav row already carries the products, so the home's product pills are a phone shortcut. */
-@media (min-width: 801px) {
-  .nova-ex-home .nova-ex-popular-nav { display: none; }
-}
 
 /* ------------------------------------------------------------ home sports tables */
 /* Each sport is one white panel: head, a 1 X 2 column head, then one row per match (the cards, laid out as rows). */

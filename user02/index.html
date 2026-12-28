@@ -17,6 +17,21 @@
     <link rel="icon" type="image/svg+xml" href="/nova/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>%VITE_API_APP_NAME%</title>
+    <!-- The tab shows the site's own name and icon from the first paint: the ones the last visit saved
+         (src/lib/firstPaintBrand.ts owns these keys). A first visit keeps the build's title (empty by default, so the
+         browser shows the address) until the settings arrive. -->
+    <script>
+      (function () {
+        try {
+          var store = window.localStorage
+          var title = store.getItem('stakex_site_title')
+          var icon = store.getItem('stakex_site_favicon')
+          if (title) document.title = title
+          var link = icon ? document.querySelector('link[rel="icon"]') : null
+          if (link) link.setAttribute('href', icon)
+        } catch (error) { /* Blocked storage: the build's defaults. */ }
+      })()
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <!-- Cinema Night (owner 2026-12-17): the system's SF Pro where it exists, else Inter; JetBrains Mono for figures. -->

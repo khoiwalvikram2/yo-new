@@ -99,3 +99,68 @@ test('home game rows: the casino cards\' tinted bottom shadow, in the admin acti
   assert.equal(home, lobby.replace(/--card-label-bg/g, '--strip-card'), 'one shadow on every casino card');
   assert.match(home, /var\(--mb-red\)/);
 });
+
+// Light theme (owner 2026-12-28: "home page pye light them jo mark kiya o text shwo nhi ho rha hai"): the home rows sit
+// on the page with no panel, so the Crash Zone loses its night sky there and its white heading vanished on the light
+// page. On the light page its heading, buttons and See-all tile take the page's ink; the round and the game tiles keep
+// their own dark, and the dark theme (a black page) keeps the zone as it was.
+test('home Crash Zone on the light page: heading, buttons and See-all tile take the page ink, not the night sky white', () => {
+  const css = read('src/styles/cinema.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+  const body = selector => {
+    const match = rules.find(m => m[1].split(',').map(s => s.trim()).includes(selector));
+    assert.ok(match, `a rule for ${selector}`);
+    return match[2];
+  };
+  const has = (selector, ...declarations) => { const b = body(selector); for (const d of declarations) assert.ok(b.includes(d), `${selector} { ${d} }`); };
+  const CZ = 'html:not(.dark) body .nova-ex-home > .nova-ex-main > .cz';
+  has(CZ, 'color: var(--mb-ink)');
+  has(`${CZ} .cz-stars`, 'display: none');
+  has(`${CZ} .cz-title`, 'color: var(--mb-ink)');
+  has(`${CZ} .cz-tagline`, 'color: var(--mb-muted)');
+  has(`${CZ} .cz-count`, 'color: var(--mb-muted)');
+  for (const part of ['.cz-see-all', '.cz-arrows button', '.cz-more', '.cz-feedback button']) {
+    has(`${CZ} ${part}`, 'background: var(--mb-panel)', 'color: var(--mb-ink)', 'box-shadow: inset 0 0 0 1px var(--mb-line)');
+  }
+  has(`${CZ} .cz-see-all:hover`, 'background: var(--mb-hover)');
+  has(`${CZ} .cz-see-all-tile`, 'color: var(--mb-ink)', 'background: var(--mb-panel)');
+  has(`${CZ} .cz-see-all-tile:hover`, 'background: var(--mb-hover)');
+  for (const part of ['.cz-see-all-more', '.cz-see-all-hint']) has(`${CZ} ${part}`, 'color: var(--mb-muted)');
+  has(`${CZ} .cz-feedback p`, 'color: var(--mb-error)');
+
+  // The pill keeps the zone's amber, dark enough to read on the light page.
+  const lum = hex => {
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrast = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+  const pill = body(`${CZ} .cz-pill`).match(/color: (#[0-9A-Fa-f]{6})/)[1];
+  const page = read('src/styles/matchbook-tokens.css').match(/--mb-page: (#[0-9A-Fa-f]{6})/)[1];
+  assert.ok(contrast(pill, page) >= 4.5, `pill ${pill} on page ${page}: ${contrast(pill, page).toFixed(2)}`);
+  assert.ok(contrast(pill, '#FFFFFF') >= 4.5, `pill ${pill} on white`);
+
+  // Only the light page changes: no dark-theme rule restyles the zone.
+  assert.ok(!rules.some(m => /html\.dark[^{]*\.cz\b/.test(m[1])), 'the dark theme keeps the night-sky zone');
+});
+
+// The header's round buttons are true circles (owner 2026-12-28, guest phone header: "them change krne ka toggle proper
+// round nhi hai"): the guest row narrowed the theme and search buttons to 36px but left them 44px tall, so the
+// theme button's glass circle was an oval. Any rule that sizes them gives the same width and height.
+test('the header\'s round theme and search buttons are as tall as they are wide, guest phones included', () => {
+  const sized = [];
+  for (const file of ['src/components/topbar-controls.css', 'src/styles/trader.css', 'src/styles/cinema.css']) {
+    const css = read(file).replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const [, selector, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      if (!/\.nova-(theme-icon|mobile-search)\b/.test(selector) || /\bsvg\s*$/.test(selector.trim())) continue;
+      const width = body.match(/(?:^|[;\s])width:\s*([^;]+);/);
+      if (!width) continue;
+      const height = body.match(/(?:^|[;\s])height:\s*([^;]+);/);
+      sized.push(selector.trim());
+      assert.ok(height && height[1].trim() === width[1].trim(), `${file}: ${selector.trim()} is ${width[1].trim()} wide but ${height ? height[1].trim() : 'not set'} tall`);
+      const minWidth = body.match(/min-width:\s*([^;]+);/);
+      const minHeight = body.match(/min-height:\s*([^;]+);/);
+      if (minWidth) assert.ok(minHeight && minHeight[1].trim() === minWidth[1].trim(), `${file}: ${selector.trim()} min-width ${minWidth[1].trim()} without the same min-height`);
+    }
+  }
+  assert.ok(sized.some(s => s.includes('.is-guest')), 'the guest phone row sizes them');
+});

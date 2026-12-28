@@ -13,7 +13,6 @@ import HomeFaq from './HomeFaq'
 import ProviderShowcase from './ProviderShowcase'
 import SectionHeader from './SectionHeader'
 import { LiveMatchCard } from './MatchCard'
-import PopularNavigation from './PopularNavigation'
 import MatkaStrip from './MatkaStrip'
 import { selectHomeSportsEvents } from './homeSportsFeed'
 import {
@@ -288,7 +287,8 @@ export default function NovaExchangeHome() {
   return <div className={`nova-ex-grid nova-ex-home${features.sportsEnabled ? '' : ' is-nosports'}`}>
     <div className="nova-ex-main">
       <PromotionFolio />
-      <PopularNavigation onInPlay={reload} />
+      {/* No Popular strip (In-play, Sports, Live Casino...) under the banner: owner 2026-12-28, "home page se ye wala section
+          remove kr do". The header nav row and the phone tab bar carry those destinations. */}
       {features.sportsEnabled && <SportsGames events={events} loading={loading} error={error} onRetry={reload} />}
       {features.casinoEnabled && <>
         {/* The Crash Zone sits under the matches, above the lounge, as on gw (owner 2026-12-05). */}

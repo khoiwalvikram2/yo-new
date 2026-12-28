@@ -439,13 +439,14 @@
   .nova-lobby-providers { margin: 14px 0 16px; }
   .nova-lobby-pills { display: none; }
   .nova-lobby-filter-btn { display: inline-flex; }
-  .nova-ex-grid.nova-lobby .nova-lobby-grid.is-d { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 10px; }
-  /* Phones swipe the rows: no arrows, and a third of a tile peeks past the edge to show there is more. */
+  /* Phones show two whole tiles a line, in the tab grid and in the All sections (owner 2026-12-28: "ek line me mobile me
+     2 game hi show hone chahiye"); the sections still swipe sideways, without arrows. */
+  .nova-ex-grid.nova-lobby .nova-lobby-grid.is-d { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 10px; }
   .nova-lobby-shelves { gap: 28px; }
   .nova-lobby-shelf-head { margin-bottom: 12px; }
   .nova-lobby-shelf-head h2 { font-size: 17px; line-height: 22px; }
   .nova-lobby-arrows { display: none; }
-  .nova-ex-grid.nova-lobby .nova-lobby-row { grid-auto-columns: calc((100% - 3 * 10px) / 3.3); gap: 24px 10px; }
+  .nova-ex-grid.nova-lobby .nova-lobby-row { grid-auto-columns: calc((100% - 10px) / 2); gap: 24px 10px; }
 }
 
 /* D: the title row (h1 and a 300px search), the provider line (on phones it also holds the search: owner 2026-12-28,

@@ -227,6 +227,36 @@ test('the default theme admin picks is applied on load and changes live, but nev
   } finally { root.className = ''; }
 });
 
+// The browser tab shows the site's own name and icon from the first paint (owner 2026-12-28: "refresh krta hu to NOVA
+// likha huaa ta hai google tab me thode time k liye"): every load reads the settings, and the settings applied save the
+// name and icon for index.html's head script, whether read now or taken from the settings cache.
+test('loaded settings save the tab name and icon for the next first paint, from the settings cache too', async () => {
+  localStorage.clear();
+  let rows = [{ key: 'appName', value: 'asiaclub' }, { key: 'faviconUrl', value: 'https://cdn.example/asiaclub.png' }];
+  const api = { getAppSettings: async () => ({ meta: { code: 200 }, version: 'one', data: rows }), getAppSettingsVersion: async () => 'one', getAdvertisements: async () => ok([]) };
+  let view = settingsHarness(api);
+  await waitFor(() => assert.equal(view.current().isLoading, false));
+  assert.equal(localStorage.getItem('stakex_site_title'), 'asiaclub');
+  assert.equal(localStorage.getItem('stakex_site_favicon'), 'https://cdn.example/asiaclub.png');
+
+  localStorage.removeItem('stakex_site_title'); localStorage.removeItem('stakex_site_favicon');
+  await act(async () => view.current().refreshAppSettings());
+  assert.equal(view.calls.getAppSettings.calls.length, 1, 'served from the settings cache');
+  assert.equal(localStorage.getItem('stakex_site_title'), 'asiaclub');
+  assert.equal(localStorage.getItem('stakex_site_favicon'), 'https://cdn.example/asiaclub.png');
+  view.unmount();
+
+  // The SEO title wins over the name, as in the tab itself; a site with no icon of its own saves none.
+  localStorage.clear(); localStorage.setItem('stakex_site_favicon', 'https://cdn.example/old.png');
+  rows = [{ key: 'appName', value: 'asiaclub' }, { key: 'seoTitle', value: 'Asia Club' }];
+  view = settingsHarness(api);
+  await waitFor(() => assert.equal(view.current().isLoading, false));
+  assert.equal(document.title, 'Asia Club');
+  assert.equal(localStorage.getItem('stakex_site_title'), 'Asia Club');
+  assert.equal(localStorage.getItem('stakex_site_favicon'), null);
+  view.unmount(); localStorage.clear();
+});
+
 test('casino concurrency is bounded and results preserve the configured order', async () => {
   const { mapConcurrent } = loader()('src/lib/mapConcurrent.ts');
   let active = 0, peak = 0; const pending = new Map();

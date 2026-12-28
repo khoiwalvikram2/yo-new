@@ -9,13 +9,14 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [
       react(),
-      // Transform HTML to replace env variables with defaults
+      // The first title before the settings arrive: the build's site name, else empty so the browser shows the
+      // address. Never a product name: a reload showed "NOVA" in every tenant's tab (owner 2026-12-28).
       {
         name: 'html-transform',
         transformIndexHtml(html) {
           return html.replace(
             /%VITE_API_APP_NAME%/g,
-            env.VITE_API_APP_NAME || 'NOVA'
+            env.VITE_API_APP_NAME || ''
           )
         },
       },
@@ -55,9 +56,9 @@ export default defineConfig(({ mode }) => {
       chunkSizeWarningLimit: 1000, // Increase limit to 1MB for large assets
     },
     define: {
-      // Provide default for VITE_API_APP_NAME if not set
+      // The build's site name, empty when not set (the tenant's own name comes from the settings).
       'import.meta.env.VITE_API_APP_NAME': JSON.stringify(
-        env.VITE_API_APP_NAME || 'NOVA'
+        env.VITE_API_APP_NAME || ''
       ),
     },
   }

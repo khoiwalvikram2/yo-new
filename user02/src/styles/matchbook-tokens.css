@@ -6,7 +6,8 @@
    (--cin-cta in cinema.css). Light is Apple's day look: white panels on #F5F5F7 under the same black chrome.
    SF Pro where the system has it, else Inter; SF Mono / JetBrains Mono for every figure.
    Every stylesheet paints with these (--mb-*). The key colours are a valid shared player theme
-   (shared/src/theme/playerTheme.ts, tests/theme-literals.test.cjs), so an admin theme still re-derives the set on top;
+   (shared/src/theme/playerTheme.ts, tests/theme-literals.test.cjs), so an admin theme re-derives the set on top (owner
+   2026-12-28: the admin's theme applies to user02); the few pink tokens it does not derive lean on ones it does;
    the brand and chrome shades below are playerThemeTokens' own output for these key colours. Never user01's look. */
 :root {
   --mb-page: #F5F5F7;
@@ -28,15 +29,15 @@
   --mb-bar: #1D1D1F;
   --mb-bar-2: #000000;
   --mb-bar-text: #F5F5F7;
-  --mb-bar-muted: #FF375F;
+  --mb-bar-muted: var(--mb-red);
   --mb-red: #FF375F;
   --mb-red-hover: var(--mb-brand-bright);
   /* Text and icons on the action colour (buttons, active tabs, badges): dark ink, white fails on pink. */
   --mb-on-red: #141518;
   --mb-red-text: #CC2C4C;
   --mb-link: #D70040;
-  --mb-link-hover: #B00035;
-  --mb-link-hover-on-chrome: #FF89A1;
+  --mb-link-hover: color-mix(in srgb, var(--mb-link) 82%, black);
+  --mb-link-hover-on-chrome: var(--mb-nav-active);
   --mb-green: #1A7F37;
   --mb-amber: #8A5A00;
   --mb-error: #B3261E;
@@ -51,8 +52,8 @@
   --mb-blue-ink: #1B4F86;
   --mb-neutral-ink: #38383A;
   --mb-focus: #D70040;
-  --mb-focus-border: #D70040;
-  --mb-focus-ring: rgb(255 55 95 / 35%);
+  --mb-focus-border: var(--mb-focus);
+  --mb-focus-ring: color-mix(in srgb, var(--mb-red) 35%, transparent);
   --mb-green-line: #B5DEC2;
   --mb-amber-line: #EBD3A4;
   --mb-red-line: #F0C2C6;
@@ -72,9 +73,9 @@
   --mb-back-text: #1B4F86;
   --mb-lay-text: #8E2A4A;
   --mb-fancy-ink: #5B3E8C;
-  /* LIVE badges and the in-play dot: the pink, with dark ink. */
-  --mb-live: #FF375F;
-  --mb-on-live: #141518;
+  /* LIVE badges and the in-play dot: the action colour (pink in Cinema Night), with the ink that reads on it. */
+  --mb-live: var(--mb-red);
+  --mb-on-live: var(--mb-on-red);
   /* Text on the black chrome, the same in both themes: pink links and the active item. */
   --mb-chrome-link: #FF375F;
   --mb-chrome-red: #FF7D97;
@@ -175,12 +176,12 @@ html.dark {
   --mb-bar: #2C2C2E;
   --mb-bar-2: #1C1C1E;
   --mb-bar-text: #F5F5F7;
-  --mb-bar-muted: #FF6482;
+  --mb-bar-muted: var(--mb-link);
   --mb-red: #FF375F;
   --mb-red-hover: var(--mb-brand-bright);
   --mb-red-text: #FF7D97;
   --mb-link: #FF6482;
-  --mb-link-hover: #FF9AAE;
+  --mb-link-hover: color-mix(in srgb, var(--mb-link) 65%, white);
   --mb-green: #30D158;
   --mb-amber: #FFD60A;
   --mb-error: #FF8A94;
@@ -195,8 +196,8 @@ html.dark {
   --mb-blue-ink: #64D2FF;
   --mb-neutral-ink: #E5E5EA;
   --mb-focus: #FF6482;
-  --mb-focus-border: #FF6482;
-  --mb-focus-ring: rgb(255 55 95 / 40%);
+  --mb-focus-border: var(--mb-focus);
+  --mb-focus-ring: color-mix(in srgb, var(--mb-red) 40%, transparent);
   --mb-green-line: rgb(48 209 88 / 40%);
   --mb-amber-line: rgb(255 214 10 / 40%);
   --mb-red-line: rgb(255 138 148 / 40%);

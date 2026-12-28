@@ -11,6 +11,7 @@ import { setWhitelabelTimezone } from './dateUtils'
 import { normalizeLocale } from './locale'
 import { applyPlayerTheme, parsePlayerThemeSetting } from './playerTheme'
 import { setSiteDefaultThemeMode } from './theme'
+import { rememberFirstPaintBrand } from './firstPaintBrand'
 import type { PlayerTheme } from '../../../shared/src/theme/playerTheme'
 
 // Cache configuration
@@ -391,6 +392,49 @@ const clearCache = (): void => {
   try { localStorage.removeItem(CACHE_KEY) } catch { /* Storage can be disabled. */ }
 }
 
+// The tab's name: the SEO title, else the site name.
+const siteTabTitle = (parsed: ParsedAppSettings): string => parsed.seoTitle || parsed.appName || ''
+
+// The site's own tab icon as a usable href (data URL, full URL, or a path on the API host), or null when it has none.
+const resolveFaviconHref = (parsed: ParsedAppSettings): string | null => {
+  if (!parsed.faviconUrl) return null
+  // Process favicon URL - handle data URLs, HTTP/HTTPS URLs, and base64 strings
+  let faviconHref = parsed.faviconUrl.trim()
+
+  // If it's already a data URL or full HTTP/HTTPS URL, use as is
+  if (faviconHref.startsWith('data:') || faviconHref.startsWith('http://') || faviconHref.startsWith('https://')) {
+    // Already a valid URL, use as is
+  }
+  // If it's a relative path (starts with / or doesn't start with http/data), treat as relative path
+  else if (faviconHref.startsWith('/') || (!faviconHref.includes('://') && !faviconHref.startsWith('data:'))) {
+    // It's a relative path - if it doesn't start with /, add it
+    if (!faviconHref.startsWith('/')) {
+      faviconHref = '/' + faviconHref
+    }
+    // Convert to full URL - use API base URL but remove /graphql if present
+    let baseUrl = import.meta.env.VITE_API_BASE_URL || window.location.origin
+    // Remove /graphql suffix if present (common mistake)
+    baseUrl = baseUrl.replace(/\/graphql\/?$/, '')
+    faviconHref = `${baseUrl.replace(/\/$/, '')}${faviconHref}`
+  }
+  // If it's base64 without data URL prefix, add it
+  else if (faviconHref.startsWith('iVBORw0KGgo') || faviconHref.startsWith('/9j/')) {
+    const imageType = faviconHref.startsWith('iVBORw0KGgo') ? 'png' : 'jpeg'
+    faviconHref = `data:image/${imageType};base64,${faviconHref}`
+  }
+  // Default: treat as base64 PNG
+  else {
+    faviconHref = `data:image/png;base64,${faviconHref}`
+  }
+  return faviconHref
+}
+
+// Real settings (read now or from the settings cache) are what the next reload shows in the tab before any script loads.
+const rememberTabBrand = (parsed: ParsedAppSettings): void => {
+  if (typeof window === 'undefined') return
+  rememberFirstPaintBrand(siteTabTitle(parsed), resolveFaviconHref(parsed))
+}
+
 export type AppFeatures = {
   sportsEnabled: boolean
   casinoEnabled: boolean
@@ -686,61 +730,22 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
   const updateFavicon = (parsed: ParsedAppSettings) => {
     if (typeof document === 'undefined') return
 
-    if (parsed.faviconUrl) {
-      // Process favicon URL - handle data URLs, HTTP/HTTPS URLs, and base64 strings
-      let faviconHref = parsed.faviconUrl.trim()
-      
-      // If it's already a data URL or full HTTP/HTTPS URL, use as is
-      if (faviconHref.startsWith('data:') || faviconHref.startsWith('http://') || faviconHref.startsWith('https://')) {
-        // Already a valid URL, use as is
-      }
-      // If it's a relative path (starts with / or doesn't start with http/data), treat as relative path
-      else if (faviconHref.startsWith('/') || (!faviconHref.includes('://') && !faviconHref.startsWith('data:'))) {
-        // It's a relative path - if it doesn't start with /, add it
-        if (!faviconHref.startsWith('/')) {
-          faviconHref = '/' + faviconHref
-        }
-        // Convert to full URL - use API base URL but remove /graphql if present
-        let baseUrl = import.meta.env.VITE_API_BASE_URL || window.location.origin
-        // Remove /graphql suffix if present (common mistake)
-        baseUrl = baseUrl.replace(/\/graphql\/?$/, '')
-        faviconHref = `${baseUrl.replace(/\/$/, '')}${faviconHref}`
-      }
-      // If it's base64 without data URL prefix, add it
-      else if (faviconHref.startsWith('iVBORw0KGgo') || faviconHref.startsWith('/9j/')) {
-        const imageType = faviconHref.startsWith('iVBORw0KGgo') ? 'png' : 'jpeg'
-        faviconHref = `data:image/${imageType};base64,${faviconHref}`
-      }
-      // Default: treat as base64 PNG
-      else {
-        faviconHref = `data:image/png;base64,${faviconHref}`
-      }
-      
-      // Update or create favicon link
-      let favicon = document.querySelector('link[rel="icon"]') as HTMLLinkElement
-      if (!favicon) {
-        favicon = document.createElement('link')
-        favicon.rel = 'icon'
-        document.head.appendChild(favicon)
-      }
-      favicon.href = faviconHref
-    } else {
-      // Keep the bundled NOVA favicon when a tenant has not configured one.
-      let favicon = document.querySelector('link[rel="icon"]') as HTMLLinkElement
-      if (!favicon) {
-        favicon = document.createElement('link')
-        favicon.rel = 'icon'
-        document.head.appendChild(favicon)
-      }
-      favicon.href = DEFAULT_FAVICON_PATH
+    // Update or create favicon link
+    let favicon = document.querySelector('link[rel="icon"]') as HTMLLinkElement
+    if (!favicon) {
+      favicon = document.createElement('link')
+      favicon.rel = 'icon'
+      document.head.appendChild(favicon)
     }
+    // Keep the bundled NOVA favicon when a tenant has not configured one.
+    favicon.href = resolveFaviconHref(parsed) ?? DEFAULT_FAVICON_PATH
   }
-        
+
   // Update SEO metadata (Professional implementation)
   const updateSEOMetadata = (parsed: ParsedAppSettings) => {
     if (typeof document === 'undefined') return
 
-    const title = parsed.seoTitle || parsed.appName || ''
+    const title = siteTabTitle(parsed)
     const description = parsed.seoDescription || `Welcome to ${parsed.appName || 'our platform'}`
     const siteUrl = parsed.primaryDomain ? `https://${parsed.primaryDomain}` : window.location.origin
     const imageUrl = parsed.ogImageUrl || parsed.logoUrl || `${siteUrl}/logo.png`
@@ -917,6 +922,7 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
           applyTheme(cached)
           setSiteDefaultThemeMode(cached.playerTheme?.defaultMode)
           updateFavicon(cached)
+          rememberTabBrand(cached)
           initializeAnalytics(cached)
           setLastRefreshTime(Date.now())
           return
@@ -952,8 +958,9 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
         // The light/dark default admin picked; only real settings set it, never the built-in fallback below.
         setSiteDefaultThemeMode(parsed.playerTheme?.defaultMode)
         updateFavicon(parsed)
+        rememberTabBrand(parsed)
         initializeAnalytics(parsed)
-        
+
         // Update PWA manifest
         if (typeof window !== 'undefined') {
           import('./pwa').then(({ updatePWAManifest }) => {

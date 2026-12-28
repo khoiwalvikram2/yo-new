@@ -90,28 +90,33 @@ test('home design previews on sample data stay out of production builds and off 
   assert.match(read('src/components/home-designs/HomeDesignLab.tsx'), /Design preview with sample data/, 'the preview says its data is sample data');
 });
 
-test('exchange home keeps Popular destinations available while sports load, with skeleton cards and no placeholder fixtures', () => {
+// Owner 2026-12-28 ("home page se ye wala section remove kr do"): the strip under the banner (In-play, Sports, Live Casino,
+// Slots, Matka chips) is gone from the home, in every branch. The header nav row and the phone tab bar still carry them.
+test('the home has no Popular strip under the banner: no In-play, Sports or Live Casino chips, in any branch', () => {
+  for (const features of [
+    { sportsEnabled: true, casinoEnabled: true, matkaEnabled: true },
+    { sportsEnabled: false, casinoEnabled: true, matkaEnabled: true },
+    { sportsEnabled: false, casinoEnabled: false, matkaEnabled: true },
+  ]) {
+    for (const ads of [[], [{ id: 'ad', image: '/ad.webp', title: 'Offer', url: '/bonus' }]]) {
+      const view = renderHome({ features: { bonusesEnabled: true, ...features }, ads });
+      try {
+        const label = JSON.stringify(features) + ' ads ' + ads.length;
+        assert.equal(view.document.querySelector('nav.nova-ex-popular-nav, .nova-ex-sport-tabs-wrap'), null, label);
+        assert.equal([...view.document.querySelectorAll('button')].find(button => button.textContent.trim() === translate('nova.inPlay')), undefined, label);
+      } finally { view.close(); }
+    }
+  }
+});
+
+test('exchange home while sports load: skeleton cards and no placeholder fixtures', () => {
   const view = renderHome();
   try {
     const home = view.document.querySelector('.nova-home');
     assert.equal(home.className, 'nova-home nova-center-home nova-ex-home');
     assert.equal(home.querySelector('.nova-ex-hero'), null, 'no advertisements configured: no hero, and no invented promotions');
-    const popular = home.querySelector('nav.nova-ex-popular-nav');
-    assert.ok(popular);
-    assert.equal(home.querySelector('.nova-ex-main').firstElementChild, popular, 'Popular destinations lead when no promotions are configured');
-    const links = [...popular.querySelectorAll('a')];
-    assert.deepEqual(links.map(link => link.getAttribute('href')), ['/sports', '/matka', '/casino', '/slots']);
-    assert.deepEqual(links.map(link => link.textContent.trim()), ['Sports', 'Matka', 'Live Casino', 'Slots']);
-    assert.deepEqual(links.filter(link => link.getAttribute('aria-current') === 'page'), []);
-    const inPlay = popular.querySelector('.nova-ex-sport-tabs').firstElementChild;
-    assert.equal(inPlay.tagName, 'BUTTON');
-    assert.equal(inPlay.textContent.trim(), translate('nova.inPlay'));
-    assert.equal(inPlay.getAttribute('aria-pressed'), 'true');
-    assert.equal(inPlay.getAttribute('aria-controls'), 'nova-ex-games');
-    assert.ok(inPlay.classList.contains('active'));
-    assert.ok(inPlay.querySelector('svg.lucide-radio'), 'the in-play entry uses a live broadcast icon');
-    assert.equal(popular.querySelector('small'), null, 'product destinations do not show invented event counts');
-    assert.equal(home.querySelector('[role="group"][aria-label="Discover sports"]'), null, 'the home strip now navigates products');
+    assert.equal(home.querySelector('nav.nova-ex-popular-nav'), null, 'no Popular strip (owner 2026-12-28)');
+    assert.equal(home.querySelector('[role="group"][aria-label="Discover sports"]'), null);
     const region = view.document.getElementById('nova-ex-games');
     assert.ok(region, 'real sport cards still have their own region');
     assert.equal(region.querySelectorAll('[aria-busy="true"] .nova-ex-card.is-skeleton').length, 3);
@@ -696,9 +701,7 @@ test('configured advertisements render once before Popular navigation and conten
           assert.equal(home.querySelectorAll('img[src="/configured-ad.webp"]').length, 1, 'the current advertisement is shown once');
           assert.equal(heroes[0].querySelector('a.nova-ex-hero-ad').getAttribute('href'), '/bonus');
           assert.equal(home.querySelectorAll('[data-real-adapter="advertisements"]').length, 0, 'there is no duplicate lower banner adapter');
-          const navigation = home.querySelector('nav.nova-ex-popular-nav');
-          assert.ok(navigation, 'Popular navigation remains present');
-          assert.ok(heroes[0].compareDocumentPosition(navigation) & view.Node.DOCUMENT_POSITION_FOLLOWING);
+          assert.equal(home.querySelector('nav.nova-ex-popular-nav'), null, 'no Popular strip under the banner (owner 2026-12-28)');
         } else {
           const banners = home.querySelectorAll('.nova-promotions');
           assert.equal(banners.length, 1, 'configured advertisements have exactly one homepage slot');
@@ -709,10 +712,7 @@ test('configured advertisements render once before Popular navigation and conten
           const heading = home.querySelector('.nova-page-heading');
           assert.ok(heading, 'the original branch heading remains present');
           assert.ok(banners[0].compareDocumentPosition(heading) & view.Node.DOCUMENT_POSITION_FOLLOWING);
-          const navigation = home.querySelector('nav.nova-ex-popular-nav');
-          assert.ok(navigation, 'Popular destinations remain available when sports are disabled');
-          assert.ok(banners[0].compareDocumentPosition(navigation) & view.Node.DOCUMENT_POSITION_FOLLOWING);
-          assert.ok(navigation.compareDocumentPosition(heading) & view.Node.DOCUMENT_POSITION_FOLLOWING);
+          assert.equal(home.querySelector('nav.nova-ex-popular-nav'), null, 'no Popular strip under the banner (owner 2026-12-28)');
         }
       } finally { view.close(); }
     }
@@ -729,7 +729,7 @@ test('empty or image-less advertisement settings do not mount an advertisement i
         assert.doesNotMatch(view.html, /nova-ex-hero-ad|Not an image/, 'an image-less advertisement never becomes a slide');
         assert.doesNotMatch(view.html, /class="nova-ex-hero"/, 'and no hero is invented in its place');
         assert.doesNotMatch(view.document.body.textContent, placeholderPattern);
-        assert.ok(view.document.querySelector('nav.nova-ex-popular-nav'), 'Popular navigation remains available without advertisements');
+        assert.equal(view.document.querySelector('nav.nova-ex-popular-nav'), null, 'no Popular strip (owner 2026-12-28)');
       } finally { view.close(); }
     }
   }
@@ -1211,7 +1211,7 @@ test('sports-only footer destination follows the sports feature flag', () => {
 test('tenant favicon absence preserves the bundled NOVA favicon', () => {
   const source = fs.readFileSync(path.join(root, 'src/lib/app-settings.tsx'), 'utf8');
   assert.match(source, /DEFAULT_FAVICON_PATH = '\/nova\/favicon\.svg'/);
-  assert.match(source, /favicon\.href = DEFAULT_FAVICON_PATH/);
+  assert.match(source, /favicon\.href = resolveFaviconHref\(parsed\) \?\? DEFAULT_FAVICON_PATH/);
   assert.doesNotMatch(source, /favicon\.remove\(\)/);
 });
 
@@ -1469,7 +1469,9 @@ test('production branding and privacy contact do not fall back to the retired St
   const envExample = fs.readFileSync(path.join(root, '.env.example'), 'utf8');
 
   assert.doesNotMatch(viteConfig, /env\.VITE_API_APP_NAME \|\| ['"]StakeX['"]/);
-  assert.match(viteConfig, /env\.VITE_API_APP_NAME \|\| ['"]NOVA['"]/);
+  // No product name either: the first title is the build's site name or empty (owner 2026-12-28, "NOVA" in the tab).
+  assert.doesNotMatch(viteConfig, /env\.VITE_API_APP_NAME \|\| ['"]NOVA['"]/);
+  assert.match(viteConfig, /env\.VITE_API_APP_NAME \|\| ''/);
   assert.doesNotMatch(privacy, /support@stakex\.app|VITE_API_CONTACT_NO/);
   assert.match(privacy, /useAppIdentity/);
   assert.match(envExample, /^VITE_API_APP_NAME=NOVA$/m);
@@ -1514,11 +1516,7 @@ function homeInteractions(snapshot, options = {}) {
   const view = render(element());
   const cards = () => [...view.container.querySelectorAll('#nova-ex-games .nova-ex-card:not(.is-skeleton)')];
   const teams = () => cards().map(card => card.querySelector('.nova-ex-card-teams').textContent);
-  const popular = () => view.container.querySelector('nav.nova-ex-popular-nav');
-  const links = () => [...popular().querySelectorAll('a')];
-  const link = label => links().find(anchor => anchor.textContent.trim() === label);
-  const inPlay = () => within(popular()).getByRole('button', { name: translate('nova.inPlay') });
-  return { ...view, fireEvent, act, within, observed, cards, teams, popular, links, link, inPlay, route, rerenderHome: () => view.rerender(element()) };
+  return { ...view, fireEvent, act, within, observed, cards, teams, route, rerenderHome: () => view.rerender(element()) };
 }
 
 test('full-width promotion carousel navigates real advertisements, supports keyboard focus and touch swipe, and omits controls for one ad', () => {
@@ -1618,13 +1616,9 @@ const professionalHomeEvents = [
   { eventId: 'tennis-next', sport: 'tennis', league: 'Test Tennis League', eventName: 'Test Tennis One v Two', startISO: '2099-01-03T00:00:00Z', isLive: false },
 ];
 
-test('actual exchange home defaults to In-play and shows only live sports boards while preserving backend event identity', () => {
+test('actual exchange home shows only live sports boards while preserving backend event identity', () => {
   const view = homeInteractions({ events: professionalHomeEvents, loading: false, error: null });
   try {
-    assert.deepEqual(view.links().map(link => link.getAttribute('href')), ['/sports', '/matka', '/casino', '/slots']);
-    assert.equal(view.inPlay().getAttribute('aria-pressed'), 'true');
-    assert.equal(view.inPlay().getAttribute('aria-controls'), 'nova-ex-games');
-    assert.equal(view.popular().querySelector('a[href="/"]'), null, 'In-play replaces Home in this strip');
     assert.deepEqual([...view.container.querySelectorAll('#nova-ex-games .nova-ex-sport-section')].map(section => [section.querySelector('h2').textContent, section.querySelector('.nova-ex-section-count').textContent]),
       [['Cricket', '1'], ['Soccer', '1']]);
     assert.deepEqual(view.cards().map(card => card.querySelector('a.nova-ex-card-link').getAttribute('href')), [
@@ -1643,30 +1637,9 @@ test('actual exchange home defaults to In-play and shows only live sports boards
   } finally { view.unmount(); }
 });
 
-test('home product links retain native navigation beside the default In-play filter', () => {
-  for (const [label, destination] of [['Sports','/sports'],['Matka','/matka'],['Live Casino','/casino'],['Slots','/slots']]) {
-    const view = homeInteractions({ events: professionalHomeEvents, loading: false, error: null });
-    try {
-      const link = view.link(label);
-      assert.ok(link, label);
-      assert.equal(link.getAttribute('href'), destination, 'native links support modified clicks and opening another tab');
-      view.fireEvent.click(link);
-      assert.equal(view.route.pathname, destination);
-      assert.equal(view.observed.mounted, 1, 'changing the route does not remount this isolated home feed');
-      assert.equal(view.cards().length, 2, 'product navigation does not change the live-only selection');
-      assert.doesNotMatch(view.container.textContent, placeholderPattern);
-    } finally { view.unmount(); }
-  }
-});
-
-test('In-play stays selected when no matches are live and falls back to real upcoming matches', () => {
+test('with no match live the home falls back to real upcoming matches', () => {
   const view = homeInteractions({ events: professionalHomeEvents.filter(event => !event.isLive), loading: false, error: null });
   try {
-    assert.deepEqual(view.links().map(link => link.textContent.trim()), ['Sports','Matka','Live Casino','Slots']);
-    assert.equal(view.inPlay().getAttribute('aria-pressed'), 'true');
-    assert.ok(view.inPlay().classList.contains('active'));
-    assert.equal(view.popular().querySelector('small'), null);
-    assert.ok(view.links().every(link => !link.hasAttribute('aria-controls')), 'product links navigate instead of controlling the sports region');
     assert.equal(view.container.querySelector('[role="group"][aria-label="Discover sports"]'), null);
     assert.equal(view.cards().length, 3);
     assert.ok(view.cards().every(card => !card.classList.contains('is-live')));
@@ -1692,20 +1665,15 @@ test('upcoming fallback excludes day-old and invalid matches, sorts each rail by
     assert.deepEqual([...view.container.querySelectorAll('#nova-ex-games .nova-ex-sport-section h2')].map(node => node.textContent), ['Soccer', 'Cricket'], 'the first upcoming time leads instead of the fixed Cricket priority');
     assert.deepEqual(view.cards().map(card => new URL(card.querySelector('a.nova-ex-card-link').getAttribute('href'), 'http://localhost').searchParams.get('id')), ['football-first', 'football-late', 'cricket-first', 'cricket-late']);
     assert.deepEqual([...view.container.querySelectorAll('#nova-ex-games .nova-ex-section-count')].map(node => node.textContent), ['2', '2'], 'counts describe eligible matches only');
-    assert.equal(view.inPlay().getAttribute('aria-pressed'), 'true');
   } finally { view.unmount(); }
 });
 
-test('In-play refreshes the feed in place and follows feed updates from upcoming fallback to live-only and back', () => {
-  let reloads = 0;
-  const snapshot = { events: professionalHomeEvents.filter(event => !event.isLive), loading: false, error: null, reload: () => { reloads++; } };
+test('the home follows feed updates from upcoming fallback to live-only and back, in place', () => {
+  const snapshot = { events: professionalHomeEvents.filter(event => !event.isLive), loading: false, error: null, reload() {} };
   const view = homeInteractions(snapshot);
   try {
     assert.equal(view.cards().length, 3);
-    view.fireEvent.click(view.inPlay());
-    assert.equal(reloads, 1, 'the default selected filter remains a working refresh control');
     assert.equal(view.route.pathname, '/');
-    assert.equal(view.inPlay().getAttribute('aria-pressed'), 'true');
     snapshot.events = [...professionalHomeEvents].reverse();
     view.rerenderHome();
     assert.equal(view.cards().length, 2);
@@ -1750,7 +1718,6 @@ test('with nothing live, open matches show: started in the last day (latest firs
   try {
     assert.deepEqual(ids(view), ['started-recently', 'started-earlier', 'cricket-next']);
     assert.ok(view.cards().every(card => !card.classList.contains('is-live')), 'no LIVE claim the odds feed has not made');
-    assert.equal(view.inPlay().getAttribute('aria-pressed'), 'true');
   } finally { view.unmount(); }
   const empty = homeInteractions({ events: [dayOld, invalid], loading: false, error: null });
   try {
@@ -1772,9 +1739,6 @@ test('actual home API failure shows the error with a working retry and no invent
     assert.doesNotMatch(view.container.textContent, /Fixture API unavailable|10,000 credits/, 'no raw error text or invented credit');
     assert.equal(view.cards().length, 0, 'no placeholder cards');
     assert.doesNotMatch(view.container.textContent, placeholderPattern);
-    assert.deepEqual(view.links().map(link => link.getAttribute('href')), ['/sports', '/matka', '/casino', '/slots'], 'a failed sports request does not remove product navigation');
-    assert.equal(view.inPlay().getAttribute('aria-pressed'), 'true');
-    assert.equal(view.popular().querySelector('small'), null, 'product destinations carry no unknown event counts');
     assert.equal(view.container.querySelector('a[href*="/sports/event/"], a[href*="id="]'), null, 'no invented event identity');
     assert.equal(view.container.querySelector('[aria-labelledby="nova-ex-upnext-title"], [aria-labelledby="nova-ex-leagues-title"]'), null, 'no side lists without events');
     view.fireEvent.click(view.within(alert).getByRole('button', { name: translate('nova.tryAgain') }));
@@ -1786,9 +1750,6 @@ test('actual home API failure shows the error with a working retry and no invent
 test('loading and successful-empty homes show neither zero counts, a false error nor placeholder side lists before data', () => {
   const loading = homeInteractions({ events: [], loading: true, error: null });
   try {
-    assert.deepEqual(loading.links().map(link => link.getAttribute('href')), ['/sports', '/matka', '/casino', '/slots']);
-    assert.equal(loading.inPlay().getAttribute('aria-pressed'), 'true');
-    assert.equal(loading.popular().querySelector('small'), null);
     assert.equal(loading.container.querySelectorAll('#nova-ex-games [aria-busy="true"] .nova-ex-card.is-skeleton').length, 3);
     assert.equal(loading.container.querySelector('[aria-labelledby="nova-ex-upnext-title"], [aria-labelledby="nova-ex-leagues-title"]'), null);
     assert.doesNotMatch(loading.container.textContent, placeholderPattern);
@@ -1798,9 +1759,6 @@ test('loading and successful-empty homes show neither zero counts, a false error
   const empty = homeInteractions({ events: [], loading: false, error: null });
   try {
     assert.equal(empty.queryByText(translate('nova.eventLoadError')), null, 'an empty list is not reported as a failure');
-    assert.deepEqual(empty.links().map(link => link.getAttribute('href')), ['/sports', '/matka', '/casino', '/slots']);
-    assert.equal(empty.inPlay().getAttribute('aria-pressed'), 'true');
-    assert.equal(empty.popular().querySelector('small'), null);
     assert.equal(empty.container.querySelector('a[href*="/sports/event/"]'), null);
     const region = empty.container.querySelector('#nova-ex-games');
     assert.equal(empty.within(region).getByRole('status').textContent, translate('nova.noUpcoming'), 'one honest line instead of placeholder matches');
@@ -1948,23 +1906,13 @@ function chromeHarness(component, options = {}) {
 
 // The owner moved Home/Sports/Matka/Live Casino/Slots out of the header into the sidebar's Popular section, then
 // cut the sidebar to Popular and All Sports (2026-10-29); My Bets, Bonus and Play controls are in the account menu.
-test('homepage replaces only Home with In-play for sports tenants while retaining sidebar destinations and feature gates', () => {
+// Owner 2026-12-28: the home's Popular strip is gone, so the header nav row is where these destinations live.
+test('the header nav row carries Home and the enabled products under every feature gate; the home has no Popular strip', () => {
   for (const sportsEnabled of [true,false]) for (const matkaEnabled of [true,false]) for (const casinoEnabled of [true,false]) {
     const features = { sportsEnabled, matkaEnabled, casinoEnabled, bonusesEnabled: false };
-    const products = [...(sportsEnabled ? ['/sports'] : []), ...(matkaEnabled ? ['/matka'] : []), ...(casinoEnabled ? ['/casino','/slots'] : [])];
-    const expected = sportsEnabled ? products : ['/', ...products];
     const home = renderHome({ features });
     try {
-      const navigation = home.document.querySelector('nav.nova-ex-popular-nav');
-      assert.ok(navigation, 'Popular navigation remains available independently of sports');
-      assert.deepEqual([...navigation.querySelectorAll('a')].map(link => link.getAttribute('href')), expected);
-      const inPlay = [...navigation.querySelectorAll('button')].find(button => button.textContent.trim() === translate('nova.inPlay'));
-      assert.equal(Boolean(inPlay), sportsEnabled, 'the in-play control is available only with the sports feature');
-      if (inPlay) {
-        assert.equal(inPlay.getAttribute('aria-pressed'), 'true');
-        assert.equal(inPlay.getAttribute('aria-controls'), 'nova-ex-games');
-      }
-      assert.equal(navigation.querySelector('small'), null, 'product links do not invent counts');
+      assert.equal(home.document.querySelector('nav.nova-ex-popular-nav'), null, JSON.stringify(features));
       // Design A (user01, owner 2026-12-02): Home and the enabled products are the header's nav row.
       const header = chromeHarness('Topbar', { features });
       try {
